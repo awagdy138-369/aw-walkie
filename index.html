@@ -29,7 +29,7 @@ html,body{margin:0;height:100%;background:#050506;color:#fff;font-family:system-
 #state{min-width:54px;text-align:center;padding:2px 4px;border-radius:4px;background:#2a1c08;color:#3a2810}
 #state.rx{background:#ff9f1a;color:#1b1308}#state.tx{background:#e23b2e;color:#fff}
 #lcd.off #state{background:#141011;color:#241a0f}
-.name{font-size:15px;opacity:.9;width:100%;text-align:center;min-height:20px;color:#ffb45a}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#1b1c21;border-radius:14px;padding:4px 10px;font-size:14px;margin:2px;color:#fff}.chip i{width:9px;height:9px;border-radius:50%;background:#2fbf71}.chip.tk{background:#7a1c14}.chip.tk i{background:#ff4a3a}.chip.me i{background:#3a8bff}#roster{width:100%;text-align:center;min-height:30px;max-height:64px;overflow:auto;direction:ltr}.alone{color:#ffb45a;font-size:14px}.name{font-size:15px;opacity:.9;width:100%;text-align:center;min-height:20px;color:#ffb45a}
 .row{display:flex;gap:12px;width:100%;justify-content:center}
 .pill{flex:1;height:48px;border:0;border-radius:24px;color:#fff;font-weight:800;font-size:15px;box-shadow:0 0 0 3px #3a3b41,inset 0 -6px 10px rgba(0,0,0,.35),inset 0 5px 8px rgba(255,255,255,.35)}
 .pill:active{filter:brightness(.8)}
@@ -59,7 +59,7 @@ html,body{margin:0;height:100%;background:#050506;color:#fff;font-family:system-
   <div id="ind"><div id="state">OFF</div><div class="lbl">VOL</div><div id="vol"></div></div>
  </div>
 </div>
-<div class="name" id="who">&nbsp;</div>
+<div class="name" id="room">&nbsp;</div><div id="roster"></div>
 <div class="row"><button class="pill y small" id="chdn">CH −</button><button class="pill y small" id="chup">CH +</button><button class="pill g small" id="vdn">VOL −</button><button class="pill g small" id="vup">VOL +</button></div>
 <div class="row"><button class="pill b small" id="usersbtn" data-i="users">USERS</button><button class="pill r small" id="muteall" data-i="mute">MUTE</button></div>
 <div class="panel"><div class="grille"></div></div>
@@ -79,8 +79,8 @@ html,body{margin:0;height:100%;background:#050506;color:#fff;font-family:system-
 const $=id=>document.getElementById(id);
 let ws,stream,ctx,radio,noiseBuf,proc,src,room='',code='',myname='',myid=0,pressed=false,transmitting=false,powered=false,ch=1,vol=7,muteAll=false,maxT;
 const TX={
-ar:{name:'اسمك',code:'كود الشبكة (مثلا AHMED2026)',start:'ابدأ',warn:'تنبيه: أي حد معاه كود الشبكة يقدر يسمعك. اختار كود صعب ومتديهوش إلا للي عايز تكلمه.',hint:'كل اللي معاهم نفس الكود ونفس رقم القناة (CH) بيسمعوا بعض. هيطلب إذن الميكروفون. بدون إعلانات.',users:'USERS · المتصلين',mute:'MUTE · كتم',unmute:'UNMUTE · تشغيل',usersTitle:'المتصلين في القناة',close:'إغلاق',none:'مفيش حد تاني في القناة دلوقتي',mu:'كتم',um:'تشغيل',talk:' بيتكلم...',online:'متصل: ',aName:'اكتب اسمك',aCode:'كود الشبكة لازم 4 حروف أو أرقام على الأقل',aMic:'لازم تسمح بالميكروفون عشان تتكلم',btn:'EN'},
-en:{name:'Your name',code:'Network code (e.g. AHMED2026)',start:'Start',warn:'Warning: anyone who has the network code can hear you. Pick a hard code and only share it with people you want to talk to.',hint:'Everyone with the same code and the same channel number (CH) can hear each other. The mic permission will be requested. No ads.',users:'USERS',mute:'MUTE',unmute:'UNMUTE',usersTitle:'Users on this channel',close:'Close',none:'No one else is on this channel right now',mu:'Mute',um:'Unmute',talk:' is talking...',online:'Online: ',aName:'Enter your name',aCode:'Network code must be at least 4 letters or numbers',aMic:'You must allow the microphone to talk',btn:'عربي'}};
+ar:{name:'اسمك',code:'كود الشبكة (مثلا AHMED2026)',start:'ابدأ',warn:'تنبيه: أي حد معاه كود الشبكة يقدر يسمعك. اختار كود صعب ومتديهوش إلا للي عايز تكلمه.',hint:'كل اللي معاهم نفس الكود ونفس رقم القناة (CH) بيسمعوا بعض. هيطلب إذن الميكروفون. بدون إعلانات.',users:'USERS · المتصلين',mute:'MUTE · كتم',unmute:'UNMUTE · تشغيل',usersTitle:'المتصلين في القناة',close:'إغلاق',none:'مفيش حد تاني في القناة دلوقتي',mu:'كتم',um:'تشغيل',talk:' بيتكلم...',online:'متصل: ',aName:'اكتب اسمك',aCode:'كود الشبكة لازم 4 حروف أو أرقام على الأقل',aMic:'المايك مش شغال أو مش مسموح. هتقدر تسمع بس. لو فاتح اللينك من جوه واتساب، افتحه في Chrome أو Safari وسمح بالمايك.',btn:'EN',net:'شبكة',you:'أنت',alone:'لسه مفيش حد تاني في القناة. تأكد إن صاحبك كتب نفس الكود ونفس رقم CH وشغّل الزرار الأزرق.',conn:'بيتوصل...',retry:'بيعيد الاتصال...'},
+en:{name:'Your name',code:'Network code (e.g. AHMED2026)',start:'Start',warn:'Warning: anyone who has the network code can hear you. Pick a hard code and only share it with people you want to talk to.',hint:'Everyone with the same code and the same channel number (CH) can hear each other. The mic permission will be requested. No ads.',users:'USERS',mute:'MUTE',unmute:'UNMUTE',usersTitle:'Users on this channel',close:'Close',none:'No one else is on this channel right now',mu:'Mute',um:'Unmute',talk:' is talking...',online:'Online: ',aName:'Enter your name',aCode:'Network code must be at least 4 letters or numbers',aMic:'The microphone is blocked or unavailable, so you can only listen. If you opened the link inside WhatsApp, open it in Chrome or Safari and allow the mic.',btn:'عربي',net:'Network',you:'you',alone:'No one else on this channel yet. Make sure your friend entered the same code and the same CH number and pressed the blue power button.',conn:'connecting...',retry:'reconnecting...'}};
 let lang=localStorage.wlang||((navigator.language||'ar').toLowerCase().startsWith('ar')?'ar':'en');
 const t=k=>TX[lang][k];
 function applyLang(){document.documentElement.lang=lang;
@@ -89,18 +89,30 @@ function applyLang(){document.documentElement.lang=lang;
   $('lang').textContent=t('btn');
   const st=document.querySelectorAll('.setup .hint');st.forEach(e=>e.style.direction=lang==='ar'?'rtl':'ltr');
   $('users').style.direction=lang==='ar'?'rtl':'ltr';renderUsers();draw();}
-const muted=new Set(),talkers={},play={};let members=[];
+const AD='٠١٢٣٤٥٦٧٨٩',PD='۰۱۲۳۴۵۶۷۸۹';
+function norm(r){let x=String(r||'').normalize('NFKC');x=x.replace(/[٠-٩]/g,c=>AD.indexOf(c)).replace(/[۰-۹]/g,c=>PD.indexOf(c));return x.toUpperCase().replace(/[^\p{L}\p{N}]/gu,'').slice(0,16);}
+const muted=new Set(),talkers={},play={};let members=[],connState='off';
 const SEG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
 function segSvg(d){const P={a:'M6 2h18l-3 4H9z',b:'M25 3l-1 24-3-3V8z',c:'M25 33l-1 24-4-4V36z',d:'M6 58h18l-3-4H9z',e:'M5 33l3 3v17l-4 4z',f:'M5 3l3 5v16l-3 3z',g:'M7 30l3-3h10l3 3-3 3H10z'};
   const on=d==null?'':SEG[d];return '<svg class="seg" viewBox="0 0 30 60">'+Object.keys(P).map(k=>'<path d="'+P[k]+'" class="'+(on.includes(k)?'on':'')+'"/>').join('')+'</svg>';}
 function draw(){$('digits').innerHTML=segSvg(Math.floor(ch/10))+segSvg(ch%10);
   let v='';for(let i=1;i<=10;i++)v+='<i class="'+(i<=vol?'on':'')+'" style="height:'+(5+i*2)+'px"></i>';$('vol').innerHTML=v;
   $('lcd').classList.toggle('off',!powered);$('power').classList.toggle('on',powered);
-  $('ptt').disabled=!powered;setState();$('who').innerHTML=powered?(Object.values(talkers).length&&!transmitting?Object.values(talkers).join(', ')+t('talk'):(members.length?t('online')+members.length:'&nbsp;')):'&nbsp;';}
+  $('ptt').disabled=!powered;setState();renderRoster();}
+function renderRoster(){const R=$('roster'),L=$('room');
+  if(!powered){L.textContent='\u00a0';R.innerHTML='';return;}
+  const st=connState;L.textContent=(st==='on'?'● ':'○ ')+t('net')+' '+code+' · CH '+String(ch).padStart(2,'0')+(st==='on'?'':' · '+t(st));
+  if(st!=='on'){R.innerHTML='';return;}
+  const others=members.filter(m=>m.id!==myid);let out='';
+  const chip=(n,cls)=>'<span class="chip '+cls+'"><i></i>'+n.replace(/</g,'&lt;')+'</span>';
+  out+=chip(myname+' ('+t('you')+')','me'+(transmitting?' tk':''));
+  others.forEach(m=>{out+=chip(m.name,(talkers[m.id]?'tk':'')+(muted.has(m.id)?' muted':''));});
+  if(!others.length)out+='<div class="alone">'+t('alone')+'</div>';
+  R.innerHTML=out;}
 function setState(){const s=$('state');s.className='';if(!powered){s.textContent='OFF';return;}
   if(transmitting){s.textContent='TX';s.className='tx';}else if(Object.keys(talkers).length){s.textContent='RX';s.className='rx';}else s.textContent='ON';}
 $('uname').value=localStorage.wname||'';$('ucode').value=localStorage.wcode||'';
-const m0=location.pathname.match(/^\/r\/([A-Za-z0-9]+)/);if(m0)$('ucode').value=m0[1].toUpperCase();
+
 function buildRadio(){
   noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=380;
@@ -121,12 +133,14 @@ function sfxOpen(){try{burst(0.07,0.5,0,false);tone(1500,0.05,0.07,0.07);}catch(
 function sfxClose(){try{tone(900,0.06,0.07,0);burst(0.3,0.45,0.06,true);}catch(e){}}
 function click(){try{tone(600,0.025,0.1,0);}catch(e){}}
 $('start').onclick=async()=>{
-  myname=$('uname').value.trim();code=$('ucode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  myname=$('uname').value.trim();code=norm($('ucode').value);
   if(!myname){alert(t('aName'));return;} if(code.length<4){alert(t('aCode'));return;}
   localStorage.wname=myname;localStorage.wcode=code;
   ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();buildRadio();
+  let micOk=true;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
-  catch(e){alert(t('aMic'));return;}
+  catch(e){micOk=false;stream=null;alert(t('aMic'));}
+  if(micOk){
   stream.getAudioTracks().forEach(t=>t.enabled=false);
   src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(2048,1,1);
   const mute=ctx.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
@@ -135,12 +149,13 @@ $('start').onclick=async()=>{
     for(let i=0;i<n;i++){let a=Math.floor(i*ratio),b=Math.floor((i+1)*ratio),s=0,c=0;for(let j=a;j<b&&j<inp.length;j++){s+=inp[j];c++;}
       let v=c?s/c:0;v=Math.max(-1,Math.min(1,v));out[i]=v<0?v*32768:v*32767;}
     ws.send(out.buffer);};
-  $('setup').style.display='none';draw();
+  }
+  $('setup').style.display='none';setPower(true);
 };
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);ws.binaryType='arraybuffer';
-  ws.onopen=()=>joinCh();
-  ws.onclose=()=>{if(powered){setTimeout(()=>{if(powered)connect();},2000);}};
+  connState='conn';draw();ws.onopen=()=>{connState='on';joinCh();};
+  ws.onclose=()=>{if(powered){connState='retry';members=[];draw();setTimeout(()=>{if(powered)connect();},2000);}};
   ws.onmessage=ev=>{
     if(typeof ev.data==='string'){const m=JSON.parse(ev.data);
       if(m.t==='joined'){myid=m.id;}
@@ -171,7 +186,7 @@ function renderUsers(){const l=$('ulist');l.innerHTML='';members.filter(m=>m.id!
   if(!l.children.length)l.innerHTML='<div class="u">'+t('none')+'</div>';}
 $('usersbtn').onclick=()=>{if(!powered)return;renderUsers();$('users').style.display='flex';};$('uclose').onclick=()=>$('users').style.display='none';
 const btn=$('ptt');
-function startTx(){if(transmitting||!powered||!ws||ws.readyState!==1)return;ctx.resume();stream.getAudioTracks().forEach(t=>t.enabled=true);transmitting=true;clearTimeout(maxT);maxT=setTimeout(()=>{pressed=false;stopTx();},60000);
+function startTx(){if(!stream){alert(t('aMic'));return;}if(transmitting||!powered||!ws||ws.readyState!==1)return;ctx.resume();stream.getAudioTracks().forEach(t=>t.enabled=true);transmitting=true;clearTimeout(maxT);maxT=setTimeout(()=>{pressed=false;stopTx();},60000);
   btn.classList.add('on');sfxOpen();ws.send(JSON.stringify({t:'talking',on:true}));if(navigator.vibrate)navigator.vibrate(30);draw();}
 function stopTx(){clearTimeout(maxT);stream&&stream.getAudioTracks().forEach(t=>t.enabled=false);if(!transmitting)return;transmitting=false;btn.classList.remove('on');
   try{ws.send(JSON.stringify({t:'talking',on:false}));}catch(e){}sfxClose();draw();}
