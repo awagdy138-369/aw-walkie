@@ -13,14 +13,16 @@ const server=http.createServer((req,res)=>{
 });
 const wss=new WebSocketServer({server,maxPayload:8*1024*1024});
 const rooms=new Map(); // code -> Set<ws>
-function members(code){const s=rooms.get(code);return s?[...s].map(w=>w.name):[];}
+function members(code){const s=rooms.get(code);return s?[...s].map(w=>({id:w.id,name:w.name})):[];}
+function leave(ws){if(ws.room&&rooms.has(ws.room)){const c=ws.room,s=rooms.get(c);s.delete(ws);if(!s.size)rooms.delete(c);else{bcast(c,{t:'talking',id:ws.id,name:ws.name,on:false});bcast(c,{t:'members',list:members(c)});}}ws.room=null;}
 function bcast(code,obj,except){const s=rooms.get(code);if(!s)return;const m=JSON.stringify(obj);for(const w of s)if(w!==except&&w.readyState===1)w.send(m);}
 let nextId=1;
 wss.on('connection',ws=>{
   ws.isAlive=true;ws.on('pong',()=>ws.isAlive=true);ws.id=nextId++%65000+1;
   ws.on('message',(data,isBinary)=>{
     if(!isBinary){let m;try{m=JSON.parse(data.toString());}catch(e){return;}
-      if(m.t==='join'){const code=String(m.room||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(!code)return;
+      if(m.t==='join'){const code=String(m.room||'').toUpperCase().replace(/[^A-Z0-9\-]/g,'').slice(0,24);if(!code)return;
+        leave(ws);ws.talking=false;
         ws.room=code;ws.name=String(m.name||'Guest').slice(0,20);
         if(!rooms.has(code))rooms.set(code,new Set());rooms.get(code).add(ws);
         ws.send(JSON.stringify({t:'joined',room:code,id:ws.id}));
@@ -31,7 +33,7 @@ wss.on('connection',ws=>{
       for(const w of s)if(w!==ws&&w.readyState===1)w.send(out,{binary:true});
     }
   });
-  ws.on('close',()=>{if(ws.room&&rooms.has(ws.room)){const s=rooms.get(ws.room);s.delete(ws);if(!s.size)rooms.delete(ws.room);else{bcast(ws.room,{t:'talking',id:ws.id,name:ws.name,on:false});bcast(ws.room,{t:'members',list:members(ws.room)});}}});
+  ws.on('close',()=>leave(ws));
 });
 setInterval(()=>{for(const w of wss.clients){if(!w.isAlive){w.terminate();continue;}w.isAlive=false;w.ping();}},25000);
 server.listen(process.env.PORT||3000,()=>console.log('up'));
