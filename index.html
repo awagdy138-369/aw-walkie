@@ -32,75 +32,64 @@ button.main{padding:14px;border:0;border-radius:12px;background:#e8542f;color:#f
  <div class="top"><span id="rname"></span><span><button id="share">شارك اللينك</button> <button id="leave">خروج</button></span></div>
  <div id="who"></div><div id="status">جاهز</div>
  <button id="ptt">اضغط وكلم</button>
- <div class="hint">امسك الزرار وانت بتتكلم، سيبه عشان يتبعت. الرسايل الجاية بتشتغل لوحدها.</div>
- <div id="log"></div>
+ <div class="hint">امسك الزرار وكلم، والباقيين بيسمعوك على طول (زي الووكي توكي). سيبه عشان يسمعوك ويردوا.</div>
+ 
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
-let ws,stream,rec,chunks=[],t0=0,room='',myname='',recording=false,pressed=false,ac;
+let ws,stream,ctx,src,proc,room='',myname='',myid=0,pressed=false,transmitting=false;
 const q=location.pathname.startsWith('/r/')?location.pathname.slice(3).toUpperCase():'';
 $('name').value=localStorage.wname||'';$('code').value=q||localStorage.wcode||'';
-function pickMime(){const c=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'];for(const m of c)if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return '';}
 function status(s){$('status').textContent=s;}
+function beep(f,d,when){try{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=0.15;o.connect(g);g.connect(ctx.destination);const t=ctx.currentTime+(when||0);o.start(t);o.stop(t+d);}catch(e){}}
 $('go').onclick=async()=>{
   myname=$('name').value.trim()||'Guest';room=$('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!room){alert('اكتب كود الغرفة');return;}
   localStorage.wname=myname;localStorage.wcode=room;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}
+  ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
   catch(e){alert('لازم تسمح بالميكروفون عشان تتكلم');return;}
-  ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();
-  const a=new Audio();a.muted=true;a.play().catch(()=>{});
+  src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(2048,1,1);
+  const mute=ctx.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+  proc.onaudioprocess=e=>{if(!transmitting||!ws||ws.readyState!==1)return;
+    const inp=e.inputBuffer.getChannelData(0),ratio=ctx.sampleRate/16000,n=Math.floor(inp.length/ratio),out=new Int16Array(n);
+    for(let i=0;i<n;i++){let a=Math.floor(i*ratio),b=Math.floor((i+1)*ratio),s=0,c=0;for(let j=a;j<b&&j<inp.length;j++){s+=inp[j];c++;}
+      let v=c?s/c:0;v=Math.max(-1,Math.min(1,v));out[i]=v<0?v*32768:v*32767;}
+    ws.send(out.buffer);};
   connect();
 };
+const play={};let talkers={};
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);ws.binaryType='arraybuffer';
   ws.onopen=()=>{ws.send(JSON.stringify({t:'join',room,name:myname}));status('بيتوصل...');};
   ws.onclose=()=>{if($('room').style.display==='flex'){status('الاتصال اتقطع، بحاول تاني...');setTimeout(connect,2000);}};
   ws.onmessage=ev=>{
     if(typeof ev.data==='string'){const m=JSON.parse(ev.data);
-      if(m.t==='joined'){$('join').style.display='none';$('room').style.display='flex';$('rname').textContent='غرفة: '+m.room;status('جاهز');}
+      if(m.t==='joined'){myid=m.id;$('join').style.display='none';$('room').style.display='flex';$('rname').textContent='غرفة: '+m.room;status('جاهز');}
       else if(m.t==='members'){$('who').textContent='في الغرفة: '+m.list.join('، ');}
-      else if(m.t==='talking'){status(m.on?m.name+' بيتكلم...':'جاهز');}
-      else if(m.t==='sent'){status('اتبعت ✓');setTimeout(()=>status('جاهز'),1200);}
+      else if(m.t==='talking'){if(m.on){talkers[m.id]=m.name;beep(1000,0.06);}else{delete talkers[m.id];delete play[m.id];beep(700,0.08);}showTalk();}
     }else{
-      const dv=new DataView(ev.data);const hl=dv.getUint32(0);
-      const head=JSON.parse(new TextDecoder().decode(new Uint8Array(ev.data,4,hl)));
-      const blob=new Blob([ev.data.slice(4+hl)],{type:head.mime||'audio/webm'});
-      addMsg(head,URL.createObjectURL(blob),true);
+      if(transmitting)return; // half duplex like a real radio
+      const id=new DataView(ev.data).getUint16(0);const pcm=new Int16Array(ev.data.slice(2));
+      const f=new Float32Array(pcm.length);for(let i=0;i<pcm.length;i++)f[i]=pcm[i]/32768;
+      const buf=ctx.createBuffer(1,f.length,16000);buf.copyToChannel(f,0);
+      const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);
+      let t=Math.max(play[id]||0,ctx.currentTime+0.15);s.start(t);play[id]=t+buf.duration;
     }};
 }
-function addMsg(h,url,auto){
-  const d=document.createElement('div');d.className='msg';
-  const t=new Date(h.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
-  d.innerHTML='<span></span><button>▶ شغل</button>';d.firstChild.textContent=h.name+' · '+t+' · '+Math.round(h.dur)+'ث';
-  const au=new Audio(url);d.lastChild.onclick=()=>{au.currentTime=0;au.play();};
-  $('log').prepend(d);
-  if(auto){au.play().catch(()=>status('اضغط ▶ عشان تسمع'));status(h.name+' بيتكلم...');au.onended=()=>status('جاهز');}
-}
+function showTalk(){const n=Object.values(talkers);status(transmitting?'بتتكلم...':n.length?n.join('، ')+' بيتكلم...':'جاهز');}
 const btn=$('ptt');
-async function start(){
-  if(recording||!stream)return;recording=true;chunks=[];
-  const mt=pickMime();rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});
-  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-  rec.onstop=()=>{const dur=(Date.now()-t0)/1000;recording=false;
-    if(dur<0.4||!chunks.length){status('قصير جدا، امسك أطول');return;}
-    const blob=new Blob(chunks,{type:rec.mimeType||mt||'audio/webm'});
-    if(ws.readyState!==1){status('مفيش اتصال');return;}
-    ws.send(JSON.stringify({t:'meta',mime:blob.type,dur}));
-    blob.arrayBuffer().then(b=>ws.send(b));
-    addMsg({name:'أنا',ts:Date.now(),dur},URL.createObjectURL(blob),false);};
-  t0=Date.now();rec.start();btn.classList.add('on');btn.textContent='بتتكلم...';
-  ws.send(JSON.stringify({t:'talking',on:true}));status('بتتكلم...');
-  if(navigator.vibrate)navigator.vibrate(30);
-}
-function stop(){if(!recording)return;btn.classList.remove('on');btn.textContent='اضغط وكلم';
-  ws.send(JSON.stringify({t:'talking',on:false}));try{rec.stop();}catch(e){}}
+function start(){if(transmitting||!ws||ws.readyState!==1)return;ctx.resume();transmitting=true;
+  btn.classList.add('on');btn.textContent='بتتكلم...';beep(1200,0.07);
+  ws.send(JSON.stringify({t:'talking',on:true}));showTalk();if(navigator.vibrate)navigator.vibrate(30);}
+function stop(){if(!transmitting)return;transmitting=false;btn.classList.remove('on');btn.textContent='اضغط وكلم';
+  ws.send(JSON.stringify({t:'talking',on:false}));beep(800,0.1);showTalk();}
 btn.addEventListener('pointerdown',e=>{e.preventDefault();pressed=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);start();});
-['pointerup','pointercancel','pointerleave'].forEach(n=>btn.addEventListener(n,e=>{if(pressed){pressed=false;stop();}}));
+['pointerup','pointercancel'].forEach(n=>btn.addEventListener(n,()=>{if(pressed){pressed=false;stop();}}));
 btn.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx)ctx.resume();});
 $('leave').onclick=()=>{ws.onclose=null;ws.close();$('room').style.display='none';$('join').style.display='block';};
 $('share').onclick=async()=>{const u=location.origin+'/r/'+room;
   if(navigator.share){try{await navigator.share({title:'AW Walkie',text:'ادخل كلمني على AW Walkie',url:u});return;}catch(e){}}
   try{await navigator.clipboard.writeText(u);alert('اللينك اتنسخ:\n'+u);}catch(e){prompt('انسخ اللينك',u);}};
-if(q)$('code').value=q;
 </script></body></html>
