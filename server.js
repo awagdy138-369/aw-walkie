@@ -13,6 +13,8 @@ const server=http.createServer((req,res)=>{
 });
 const wss=new WebSocketServer({server,maxPayload:8*1024*1024});
 const rooms=new Map(); // code -> Set<ws>
+const AD='٠١٢٣٤٥٦٧٨٩',PD='۰۱۲۳۴۵۶۷۸۹';
+function normRoom(r){let x=String(r||'').normalize('NFKC');x=x.replace(/[٠-٩]/g,c=>AD.indexOf(c)).replace(/[۰-۹]/g,c=>PD.indexOf(c));x=x.toUpperCase().replace(/[^\p{L}\p{N}\-]/gu,'');return x.slice(0,32);}
 function members(code){const s=rooms.get(code);return s?[...s].map(w=>({id:w.id,name:w.name})):[];}
 function leave(ws){if(ws.room&&rooms.has(ws.room)){const c=ws.room,s=rooms.get(c);s.delete(ws);if(!s.size)rooms.delete(c);else{bcast(c,{t:'talking',id:ws.id,name:ws.name,on:false});bcast(c,{t:'members',list:members(c)});}}ws.room=null;}
 function bcast(code,obj,except){const s=rooms.get(code);if(!s)return;const m=JSON.stringify(obj);for(const w of s)if(w!==except&&w.readyState===1)w.send(m);}
@@ -21,11 +23,11 @@ wss.on('connection',ws=>{
   ws.isAlive=true;ws.on('pong',()=>ws.isAlive=true);ws.id=nextId++%65000+1;
   ws.on('message',(data,isBinary)=>{
     if(!isBinary){let m;try{m=JSON.parse(data.toString());}catch(e){return;}
-      if(m.t==='join'){const code=String(m.room||'').toUpperCase().replace(/[^A-Z0-9\-]/g,'').slice(0,24);if(!code)return;
+      if(m.t==='join'){const code=normRoom(m.room);if(!code)return;
         leave(ws);ws.talking=false;
         ws.room=code;ws.name=String(m.name||'Guest').slice(0,20);
         if(!rooms.has(code))rooms.set(code,new Set());rooms.get(code).add(ws);
-        ws.send(JSON.stringify({t:'joined',room:code,id:ws.id}));
+        console.log('join',code,'size',rooms.get(code).size);ws.send(JSON.stringify({t:'joined',room:code,id:ws.id,count:rooms.get(code).size}));
         bcast(code,{t:'members',list:members(code)});}
       else if(m.t==='talking'&&ws.room){ws.talking=!!m.on;bcast(ws.room,{t:'talking',id:ws.id,name:ws.name,on:!!m.on},ws);}
     }else if(ws.room&&ws.talking&&data.length>0&&data.length<65536){
