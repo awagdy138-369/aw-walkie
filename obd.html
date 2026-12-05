@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080b10">
+<meta name="description" content="AW OBD - car diagnostics: live sensors, trouble codes, readiness monitors">
+<title>AW OBD</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#080b10;--card:#111a23;--card2:#18232f;--line:#22303f;--txt:#e9f0f7;--dim:#8ea3b8;--acc:#18d3c0;--acc2:#0d9e97;--warn:#ffb020;--bad:#ff4d5e;--good:#33d17a}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",Tahoma,Arial,sans-serif;overscroll-behavior:none}
+body{display:flex;justify-content:center}
+#app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column;position:relative;background:radial-gradient(120% 60% at 50% 0%,#10202b 0%,#080b10 60%)}
+header{padding:14px 16px 8px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:linear-gradient(#080b10 60%,rgba(8,11,16,.86));backdrop-filter:blur(8px)}
+.brand{font-weight:800;font-size:17px;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.logo{width:28px;height:28px;border-radius:9px;background:linear-gradient(145deg,var(--acc),#0b6f7a);display:grid;place-items:center;font-size:15px;color:#04191c;font-weight:900}
+.spacer{flex:1}
+.iconbtn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:grid;place-items:center;font-size:15px;font-weight:700;cursor:pointer}
+.iconbtn:active{transform:scale(.96)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:5px 10px;border-radius:20px;background:var(--card2);border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.chip.on .dot{background:var(--good);box-shadow:0 0 8px var(--good)}
+.chip.on{color:var(--txt);border-color:#1d5f57}
+main{flex:1;padding:6px 14px 96px;overflow-x:hidden}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card.tight{padding:12px 14px}
+.h{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);font-weight:700;margin:0 0 10px}
+h2{font-size:15px;margin:0 0 4px;font-weight:700}
+p.sub{color:var(--dim);font-size:13px;margin:0;line-height:1.6}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:active{transform:scale(.99)}
+.btn.primary{background:linear-gradient(145deg,var(--acc),var(--acc2));border-color:transparent;color:#04211f}
+.btn.danger{background:#2a1216;border-color:#5b2028;color:#ff8b96}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.gauge{position:relative;width:100%;display:grid;place-items:center;padding:6px 0 2px}
+.gauge svg{width:min(236px,66vw);height:auto;display:block}
+.gauge .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.speed{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.speed small{font-size:14px;font-weight:600;color:var(--dim);margin-inline-start:4px}
+.rpmtxt{direction:ltr;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px}
+.stat .k{font-size:11.5px;color:var(--dim);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;display:inline-flex;align-items:baseline;gap:3px;direction:ltr}
+.stat .v span{font-size:11.5px;color:var(--dim);font-weight:600}
+.bar{height:7px;border-radius:6px;background:#1b2734;overflow:hidden;margin-top:9px}
+.bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .3s}
+.sensor{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.sensor:last-child{border-bottom:0}
+.sensor .nm{flex:1;min-width:0}
+.sensor .nm b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sensor .nm small{color:var(--dim);font-size:11px}
+.sensor .val{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;min-width:60px;max-width:42%;text-align:end;direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sensor .val.txt{font-size:11.5px;font-weight:600;direction:inherit;white-space:normal;line-height:1.35}
+.sensor .val u{font-size:10.5px;color:var(--dim);text-decoration:none;margin-inline-start:2px;font-weight:600}
+.sensor .tv{font-size:11.5px;color:var(--acc);margin-top:3px;line-height:1.4}
+.sensor canvas{width:54px;height:26px;flex:none;opacity:.85}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--dim);font-family:inherit;font-size:12.5px;font-weight:700;padding:9px 4px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 0 #2b3a4b inset}
+.dtc{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line)}
+.dtc:last-child{border-bottom:0}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:15px;letter-spacing:.5px;padding:3px 8px;border-radius:8px;background:#1c2733;color:var(--acc)}
+.dtc .d{flex:1;font-size:13px;line-height:1.45}
+.dtc .d small{display:block;color:var(--dim);font-size:11px;margin-top:3px}
+.pill{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+.pill.bad{background:#2a1216;border-color:#5b2028;color:#ff8b96}
+.pill.good{background:#0e2418;border-color:#1d5f3a;color:#6fe3a3}
+.pill.warn{background:#2a2210;border-color:#5c4a15;color:#ffcf70}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.kv:last-child{border-bottom:0}
+.kv b{font-weight:700}
+.kv b.num{direction:ltr;display:inline-block}
+.kv span{color:var(--dim)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+nav{position:fixed;bottom:0;width:100%;max-width:520px;display:flex;background:rgba(11,17,24,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:30}
+nav button{flex:1;border:0;background:transparent;color:var(--dim);font-family:inherit;font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 0;cursor:pointer}
+nav button .ic{font-size:18px;line-height:1}
+nav button.on{color:var(--acc)}
+.sheet{position:fixed;inset:0;background:rgba(3,6,9,.72);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .18s}
+.sheet.open{opacity:1;pointer-events:auto}
+.sheet-body{width:100%;max-width:520px;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(14px);transition:transform .2s;max-height:88vh;overflow:auto}
+.sheet.open .sheet-body{transform:none}
+.grab{width:38px;height:4px;border-radius:4px;background:#31404f;margin:0 auto 14px}
+#toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,20px);background:#1b2733;border:1px solid var(--line);color:var(--txt);padding:11px 16px;border-radius:13px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.22s;z-index:80;max-width:88%;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{text-align:center;padding:26px 10px;color:var(--dim);font-size:13px;line-height:1.7}
+.empty .big{font-size:30px;display:block;margin-bottom:8px;opacity:.8}
+.banner{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:13px;font-size:12.5px;line-height:1.5;margin-bottom:12px}
+.banner.warn{background:#2a2210;border:1px solid #5c4a15;color:#ffcf70}
+.banner.info{background:#10222b;border:1px solid #1c4550;color:#8fd8e0}
+.banner.bad{background:#2a1216;border:1px solid #5b2028;color:#ff9aa3}
+.spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.25);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+canvas.chart{width:100%;height:150px;display:block}
+.fade{animation:fi .18s ease-out}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+input[type=text],input[type=number],select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0d141c;color:var(--txt);font-family:inherit;font-size:14px}
+label.f{display:block;font-size:12px;color:var(--dim);margin:0 0 6px;font-weight:600}
+.mt{margin-top:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand"><div class="logo">A</div><span>AW OBD</span></div>
+  <div class="spacer"></div>
+  <div id="connChip" class="chip"><i class="dot"></i><span id="connTxt">غير متصل</span></div>
+</header>
+<main id="scr"></main>
+<nav id="nav">
+  <button data-scr="dash" class="on"><span class="ic">◎</span><span id="nv-dash">العداد</span></button>
+  <button data-scr="sensors"><span class="ic">≋</span><span id="nv-sensors">الحساسات</span></button>
+  <button data-scr="codes"><span class="ic">⚠</span><span id="nv-codes">الأكواد</span></button>
+  <button data-scr="tests"><span class="ic">✓</span><span id="nv-tests">الفحوصات</span></button>
+  <button data-scr="more"><span class="ic">☰</span><span id="nv-more">المزيد</span></button>
+</nav>
+</div>
+<div id="sheet" class="sheet"><div class="sheet-body"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div id="toast"></div>
+<script>
+//CORE-START
+const L=(en,ar,lang)=>lang==='ar'?ar:en;
+const PIDS={
+ 0x01:{en:'Monitor status',ar:'حالة المراقبة',t:(b,lg)=>{const r=readiness(b);return (r.mil?L('MIL on','لمبة العطل مضيئة',lg):L('MIL off','لمبة العطل مطفأة',lg))+', '+r.count+' '+L('codes','كود',lg);}},
+ 0x02:{en:'Freeze frame DTC',ar:'كود الإطار المجمد',t:(b)=>decodeDtc(b[0]||0,b[1]||0)},
+ 0x03:{en:'Fuel system status',ar:'حالة نظام الوقود',t:(b,lg)=>{const n=['Open loop','Closed loop','Open loop (drive)','Open loop (fault)','Closed loop (fault)','','',''],a=['دائرة مفتوحة','دائرة مغلقة','دائرة مفتوحة (سير)','دائرة مفتوحة (عطل)','دائرة مغلقة (عطل)','','',''],o=[];for(let i=0;i<8;i++)if(b[0]&(1<<i)&&n[i])o.push(lg==='ar'?a[i]:n[i]);return o.join(', ')||L('none','لا شيء',lg);}},
+ 0x04:{en:'Engine load',ar:'حمل المحرك',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x05:{en:'Coolant temperature',ar:'حرارة مياه التبريد',u:'C',min:-40,max:215,f:a=>a-40},
+ 0x06:{en:'Short fuel trim B1',ar:'تعديل الوقود القصير B1',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x07:{en:'Long fuel trim B1',ar:'تعديل الوقود الطويل B1',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x08:{en:'Short fuel trim B2',ar:'تعديل الوقود القصير B2',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x09:{en:'Long fuel trim B2',ar:'تعديل الوقود الطويل B2',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x0A:{en:'Fuel pressure',ar:'ضغط الوقود',u:'kPa',min:0,max:765,f:a=>a*3},
+ 0x0B:{en:'Intake manifold pressure',ar:'ضغط مجمع السحب',u:'kPa',min:0,max:255,f:a=>a},
+ 0x0C:{en:'Engine speed',ar:'سرعة المحرك',u:'rpm',min:0,max:8000,f:(a,b)=>(256*a+b)/4},
+ 0x0D:{en:'Vehicle speed',ar:'سرعة السيارة',u:'kmh',min:0,max:255,f:a=>a},
+ 0x0E:{en:'Timing advance',ar:'تقديم الإشعال',u:'deg',min:-64,max:64,f:a=>a/2-64},
+ 0x0F:{en:'Intake air temperature',ar:'حرارة هواء السحب',u:'C',min:-40,max:215,f:a=>a-40},
+ 0x10:{en:'Mass air flow',ar:'تدفق الهواء (MAF)',u:'gs',min:0,max:655,f:(a,b)=>(256*a+b)/100},
+ 0x11:{en:'Throttle position',ar:'وضع الخانق',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x12:{en:'Secondary air status',ar:'حالة الهواء الثانوي',t:(b,lg)=>{const n=['upstream','downstream','atmosphere','off'],a=['قبل المحول','بعد المحول','من الجو','مغلق'],o=[];for(let i=0;i<4;i++)if(b[0]&(1<<i))o.push(lg==='ar'?a[i]:n[i]);return o.join(', ')||L('none','لا شيء',lg);}},
+ 0x13:{en:'O2 sensors present (2 banks)',ar:'حساسات الأكسجين (بنكين)',t:(b,lg)=>{const o=[];for(let i=0;i<4;i++)if(b[0]&(1<<i))o.push('B1S'+(i+1));for(let i=0;i<4;i++)if(b[0]&(1<<(4+i)))o.push('B2S'+(i+1));return o.join(', ')||L('none','لا شيء',lg);}},
+ 0x1C:{en:'OBD standard',ar:'معيار OBD',t:(b,lg)=>{const v=OBD_STD[b[0]];return v||L('Unknown','غير معروف',lg);}},
+ 0x1D:{en:'O2 sensors present (4 banks)',ar:'حساسات الأكسجين (4 بنوك)',t:(b)=>{const o=[];for(let k=0;k<4;k++)for(let i=0;i<2;i++)if(b[0]&(1<<(k*2+i)))o.push('B'+(k+1)+'S'+(i+1));return o.join(', ')||'-';}},
+ 0x1E:{en:'Aux input status',ar:'حالة الدخل الإضافي',t:(b,lg)=>(b[0]&1)?L('PTO active','مخرج القدرة مفعل',lg):L('PTO off','مخرج القدرة مغلق',lg)},
+ 0x1F:{en:'Run time since start',ar:'مدة التشغيل',u:'s',min:0,max:65535,f:(a,b)=>256*a+b},
+ 0x21:{en:'Distance with MIL on',ar:'مسافة مع لمبة العطل',u:'km',min:0,max:65535,f:(a,b)=>256*a+b},
+ 0x22:{en:'Fuel rail pressure (relative)',ar:'ضغط سكة الوقود (نسبي)',u:'kPa',min:0,max:5177,f:(a,b)=>(256*a+b)*0.079},
+ 0x23:{en:'Fuel rail pressure (gauge)',ar:'ضغط سكة الوقود',u:'kPa',min:0,max:655350,f:(a,b)=>(256*a+b)*10},
+ 0x24:{en:'Wideband O2 B1S1 (lambda)',ar:'حساس أكسجين عريض B1S1 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x25:{en:'Wideband O2 B1S2 (lambda)',ar:'حساس أكسجين عريض B1S2 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x26:{en:'Wideband O2 B1S3 (lambda)',ar:'حساس أكسجين عريض B1S3 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x27:{en:'Wideband O2 B1S4 (lambda)',ar:'حساس أكسجين عريض B1S4 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x28:{en:'Wideband O2 B2S1 (lambda)',ar:'حساس أكسجين عريض B2S1 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x29:{en:'Wideband O2 B2S2 (lambda)',ar:'حساس أكسجين عريض B2S2 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x2A:{en:'Wideband O2 B2S3 (lambda)',ar:'حساس أكسجين عريض B2S3 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x2B:{en:'Wideband O2 B2S4 (lambda)',ar:'حساس أكسجين عريض B2S4 (لامبدا)',u:'λ',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x2C:{en:'Commanded EGR',ar:'أمر EGR',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x2D:{en:'EGR error',ar:'خطأ EGR',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x2E:{en:'Commanded evaporative purge',ar:'أمر تطهير الأبخرة',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x2F:{en:'Fuel level',ar:'مستوى الوقود',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x30:{en:'Warm-ups since codes cleared',ar:'مرات التسخين منذ المسح',u:'',min:0,max:255,f:a=>a},
+ 0x31:{en:'Distance since codes cleared',ar:'المسافة منذ مسح الأكواد',u:'km',min:0,max:65535,f:(a,b)=>256*a+b},
+ 0x32:{en:'Evap system vapor pressure',ar:'ضغط أبخرة الوقود',u:'Pa',min:-8192,max:8191,f:(a,b)=>(256*a+b)/4-8192},
+ 0x33:{en:'Barometric pressure',ar:'الضغط الجوي',u:'kPa',min:0,max:255,f:a=>a},
+ 0x3C:{en:'Catalyst temp B1S1',ar:'حرارة الكتالست B1S1',u:'C',min:-40,max:6513,f:(a,b)=>(256*a+b)/10-40},
+ 0x3D:{en:'Catalyst temp B2S1',ar:'حرارة الكتالست B2S1',u:'C',min:-40,max:6513,f:(a,b)=>(256*a+b)/10-40},
+ 0x3E:{en:'Catalyst temp B1S2',ar:'حرارة الكتالست B1S2',u:'C',min:-40,max:6513,f:(a,b)=>(256*a+b)/10-40},
+ 0x3F:{en:'Catalyst temp B2S2',ar:'حرارة الكتالست B2S2',u:'C',min:-40,max:6513,f:(a,b)=>(256*a+b)/10-40},
+ 0x41:{en:'Monitor status this drive',ar:'حالة المراقبة لهذه الدورة',t:(b,lg)=>{const r=readiness(b);return (r.mil?L('MIL on','لمبة العطل مضيئة',lg):L('MIL off','لمبة العطل مطفأة',lg))+', '+r.count+' '+L('codes','كود',lg);}},
+ 0x42:{en:'Control module voltage',ar:'جهد وحدة التحكم',u:'V',min:0,max:16,f:(a,b)=>(256*a+b)/1000},
+ 0x43:{en:'Absolute load',ar:'الحمل المطلق',u:'%',min:0,max:100,f:(a,b)=>(256*a+b)*100/255},
+ 0x44:{en:'Commanded air-fuel ratio',ar:'نسبة الهواء/الوقود (أمر)',u:'',min:0,max:2,f:(a,b)=>(256*a+b)*2/65536},
+ 0x45:{en:'Relative throttle position',ar:'وضع الخانق النسبي',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x46:{en:'Ambient air temperature',ar:'حرارة الجو',u:'C',min:-40,max:215,f:a=>a-40},
+ 0x47:{en:'Absolute throttle position B',ar:'وضع الخانق المطلق B',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x48:{en:'Absolute throttle position C',ar:'وضع الخانق المطلق C',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x49:{en:'Accelerator pedal D',ar:'دواسة البنزين D',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x4A:{en:'Accelerator pedal E',ar:'دواسة البنزين E',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x4B:{en:'Accelerator pedal F',ar:'دواسة البنزين F',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x4C:{en:'Commanded throttle actuator',ar:'أمر مشغل الخانق',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x4D:{en:'Time with MIL on',ar:'الزمن مع لمبة العطل',u:'min',min:0,max:65535,f:(a,b)=>256*a+b},
+ 0x4E:{en:'Time since codes cleared',ar:'الزمن منذ مسح الأكواد',u:'min',min:0,max:65535,f:(a,b)=>256*a+b},
+ 0x50:{en:'Maximum MAF',ar:'أقصى تدفق هواء',u:'gs',min:0,max:2550,f:a=>a*10,raw:true},
+ 0x51:{en:'Fuel type',ar:'نوع الوقود',t:(b,lg)=>{const v=FUEL_TYPES[b[0]];return v||L('Unknown','غير معروف',lg);}},
+ 0x52:{en:'Ethanol fuel %',ar:'نسبة الإيثانول',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x53:{en:'Evap absolute pressure',ar:'الضغط المطلق للأبخرة',u:'kPa',min:0,max:327,f:(a,b)=>(256*a+b)/200},
+ 0x54:{en:'Evap vapor pressure (alt)',ar:'ضغط الأبخرة (بديل)',u:'Pa',min:-32767,max:32768,f:(a,b)=>(256*a+b)-32767},
+ 0x55:{en:'Short O2 trim B1',ar:'تعديل الأكسجين القصير B1',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x56:{en:'Long O2 trim B1',ar:'تعديل الأكسجين الطويل B1',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x57:{en:'Short O2 trim B2',ar:'تعديل الأكسجين القصير B2',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x58:{en:'Long O2 trim B2',ar:'تعديل الأكسجين الطويل B2',u:'%',min:-100,max:100,f:a=>(a-128)*100/128},
+ 0x59:{en:'Fuel rail absolute pressure',ar:'ضغط سكة الوقود المطلق',u:'kPa',min:0,max:655350,f:(a,b)=>(256*a+b)*10},
+ 0x5A:{en:'Relative accelerator pedal',ar:'دواسة البنزين النسبية',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x5B:{en:'Hybrid battery remaining',ar:'شحن بطارية الهايبرد',u:'%',min:0,max:100,f:a=>a*100/255},
+ 0x5C:{en:'Engine oil temperature',ar:'حرارة زيت المحرك',u:'C',min:-40,max:210,f:a=>a-40},
+ 0x5D:{en:'Fuel injection timing',ar:'توقيت حقن الوقود',u:'deg',min:-210,max:302,f:(a,b)=>(256*a+b)/128-210},
+ 0x5E:{en:'Engine fuel rate',ar:'معدل استهلاك الوقود',u:'Lh',min:0,max:3276,f:(a,b)=>(256*a+b)/20},
+ 0x5F:{en:'Emissions requirements',ar:'متطلبات الانبعاثات',t:(b,lg)=>{const n=['CAA','CCR','CFC','CFF','CEC','CEA','CEB','CEF'],o=[];for(let i=0;i<8;i++)if(b[0]&(1<<i))o.push(n[i]);return o.join(', ')||L('none','لا شيء',lg);}}
+};
+const O2=[0x14,0x15,0x16,0x17,0x18,0x19,0x1A,0x1B];
+O2.forEach((p,i)=>{const s='B'+(i<4?1:2)+'S'+((i%4)+1);PIDS[p]={en:'O2 sensor '+s+' voltage',ar:'جهد حساس الأكسجين '+s,u:'V',min:0,max:1.3,f:a=>a/200};});
+[0x34,0x35,0x36,0x37,0x38,0x39,0x3A,0x3B].forEach((p,i)=>{const s='B'+(i<4?1:2)+'S'+((i%4)+1);PIDS[p]={en:'O2 sensor '+s+' test value',ar:'قيمة اختبار حساس الأكسجين '+s,u:'',min:0,max:1.3,f:(a,b,c,d)=>(256*c+d)*8/65536};});
+const FUEL_TYPES={1:'Gasoline',2:'Methanol',3:'Ethanol',4:'Diesel',5:'LPG',6:'CNG',7:'Propane',8:'Electric',9:'Bifuel gasoline',10:'Bifuel methanol',11:'Bifuel ethanol',12:'Bifuel LPG',13:'Bifuel CNG',14:'Bifuel propane',15:'Bifuel electric',16:'Bifuel electric+combustion',17:'Hybrid gasoline',18:'Hybrid ethanol',19:'Hybrid diesel',20:'Hybrid electric',21:'Hybrid mixed',22:'Hybrid regenerative'};
+const OBD_STD={1:'OBD-II (CARB)',2:'OBD (EPA)',3:'OBD and OBD-II',4:'OBD-I',5:'Not OBD compliant',6:'EOBD (Europe)',7:'EOBD and OBD-II',8:'EOBD and OBD',9:'EOBD, OBD and OBD II',10:'JOBD (Japan)',11:'JOBD and OBD II',12:'JOBD and EOBD',13:'JOBD, EOBD, and OBD II',17:'EMD',18:'EMD+',19:'HD OBD-C',20:'HD OBD',21:'WWH OBD',23:'HD EOBD-I',24:'HD EOBD-I N',25:'HD EOBD-II',26:'HD EOBD-II N',28:'OBDBr-1',29:'OBDBr-2',30:'KOBD',31:'IOBD I',32:'IOBD II',33:'HD EOBD-IV'};
+const hex2=n=>n.toString(16).toUpperCase().padStart(2,'0');
+function parseElm(raw){
+  const up=String(raw||'').toUpperCase();
+  const errs=['NO DATA','UNABLE TO CONNECT','BUS INIT','CAN ERROR','BUS ERROR','FB ERROR','DATA ERROR','STOPPED','BUFFER FULL','LV RESET','ACT ALERT','ERR'];
+  const lines=up.split(/[\r\n]+/).map(s=>s.trim()).filter(s=>s&&s!=='>'&&!s.startsWith('SEARCHING'));
+  const msgs=[];let multi=null;
+  const flush=()=>{if(multi){msgs.push(multi);multi=null;}};
+  for(const l0 of lines){
+    const l=l0.replace(/\s+/g,'');
+    if(/^BUSINIT:?OK$/.test(l))continue;
+    if(errs.some(e=>l0.includes(e))&&!/^[0-9A-F]+$/.test(l))return {err:l0};
+    if(l==='?')return {err:'?'};
+    if(/^[0-9A-F]{3}$/.test(l)&&lines.some(y=>/^0:/.test(y.replace(/\s+/g,'')))){flush();multi='';continue;}
+    const m=l.match(/^([0-9A-F]):([0-9A-F]*)$/);
+    if(m){if(multi===null)multi='';multi+=m[2];continue;}
+    if(!/^[0-9A-F]+$/.test(l)||l.length%2)continue;
+    flush();msgs.push(l);
+  }
+  flush();
+  return {msgs:msgs.map(h=>{const b=[];for(let i=0;i+1<h.length;i+=2)b.push(parseInt(h.substr(i,2),16));return b;}).filter(b=>b.length)};
+}
+function dataAfter(res,hdr){if(!res||!res.msgs)return null;for(const m of res.msgs){let ok=m.length>=hdr.length;for(let i=0;ok&&i<hdr.length;i++)if(m[i]!==hdr[i])ok=false;if(ok)return m.slice(hdr.length);}return null;}
+function supportedFrom(base,bytes){const out=[];for(let i=0;i<32;i++){const byte=bytes[i>>3];if(byte===undefined)break;if(byte&(0x80>>(i&7)))out.push(base+i+1);}return out;}
+function decodePid(pid,bytes){const d=PIDS[pid];if(!d||!d.f||!bytes||!bytes.length)return null;return d.f(bytes[0],bytes[1]||0,bytes[2]||0,bytes[3]||0);}
+function decodeText(pid,bytes,lang){const d=PIDS[pid];if(!d||!d.t||!bytes||!bytes.length)return null;return d.t(bytes,lang||'en');}
+function decodeDtc(a,b){const sys='PCBU'[a>>6];const d1=(a>>4)&3;return sys+d1+(a&15).toString(16).toUpperCase()+hex2(b);}
+function dtcsFrom(res,mode){
+  const hdr=[0x40+mode];const out=[];if(!res||!res.msgs)return out;
+  for(const m of res.msgs){if(m[0]!==hdr[0])continue;let body=m.slice(1);if(body.length%2===1)body=body.slice(1);
+    for(let i=0;i+1<body.length;i+=2){if(body[i]===0&&body[i+1]===0)continue;const c=decodeDtc(body[i],body[i+1]);if(!out.includes(c))out.push(c);}}
+  return out;}
+function readiness(bytes){
+  const [A,B,C,D]=bytes;const diesel=!!(B&8);
+  const r={mil:!!(A&0x80),count:A&0x7f,diesel,mon:[]};
+  [['misfire',0],['fuel',1],['comp',2]].forEach(([k,i])=>{if(B&(1<<i))r.mon.push({k,ready:!(B&(1<<(4+i)))});});
+  const sp=diesel?['nmhc','nox','','boost','','exh','pm','egr']:['cat','hcat','evap','air','ac','o2','o2h','egr'];
+  sp.forEach((k,i)=>{k=k.trim();if(!k)return;if(C&(1<<i))r.mon.push({k,ready:!(D&(1<<i))});});
+  return r;}
+function parseVin(res){
+  if(!res||!res.msgs)return null;let bytes=[];
+  for(const m of res.msgs){if(m[0]===0x49&&m[1]===0x02){bytes=bytes.concat(m.slice(3));}}
+  if(!bytes.length){for(const m of res.msgs){let s=m;if(s[0]===0x49&&s[1]===0x02)s=s.slice(3);bytes=bytes.concat(s);}}
+  const s=bytes.filter(b=>b>=32&&b<127).map(b=>String.fromCharCode(b)).join('');
+  const mm=s.match(/[A-HJ-NPR-Z0-9]{17}/);return mm?mm[0]:(s||null);}
+function asciiFrom(res,pid){
+  if(!res||!res.msgs)return null;let b=[];
+  for(const m of res.msgs){if(m[0]===0x49&&m[1]===pid)b=b.concat(m.slice(3));}
+  if(!b.length)return null;
+  return b.filter(c=>c>=32&&c<127).map(c=>String.fromCharCode(c)).join('').trim()||null;}
+function fuelRate(v,fuel){
+  if(v.rate!=null)return v.rate;
+  if(v.maf!=null){const diesel=fuel==='diesel';const afr=diesel?14.5:14.7,dens=diesel?832:745;return v.maf*3600/(afr*dens);}
+  return null;}
+//CORE-END
+//DTC-START
+const DTCS={
+"P0010":["Intake camshaft position actuator circuit (bank 1)","دائرة مشغل عمود كامات السحب (بنك 1)"],
+"P0011":["Intake camshaft timing over-advanced (bank 1)","تقديم توقيت كامات السحب أكثر من اللازم (بنك 1)"],
+"P0012":["Intake camshaft timing over-retarded (bank 1)","تأخير توقيت كامات السحب أكثر من اللازم (بنك 1)"],
+"P0016":["Crankshaft/camshaft position correlation (bank 1 sensor A)","عدم توافق بين موضع العمود المرفقي والكامات (بنك 1 حساس A)"],
+"P0030":["O2 sensor heater control circuit (B1S1)","دائرة التحكم بسخان حساس الأكسجين (بنك 1 حساس 1)"],
+"P0031":["O2 sensor heater circuit low (B1S1)","دائرة سخان حساس الأكسجين منخفضة (بنك 1 حساس 1)"],
+"P0032":["O2 sensor heater circuit high (B1S1)","دائرة سخان حساس الأكسجين مرتفعة (بنك 1 حساس 1)"],
+"P0036":["O2 sensor heater control circuit (B1S2)","دائرة التحكم بسخان حساس الأكسجين (بنك 1 حساس 2)"],
+"P0037":["O2 sensor heater circuit low (B1S2)","دائرة سخان حساس الأكسجين منخفضة (بنك 1 حساس 2)"],
+"P0038":["O2 sensor heater circuit high (B1S2)","دائرة سخان حساس الأكسجين مرتفعة (بنك 1 حساس 2)"],
+"P0100":["Mass air flow circuit malfunction","خلل في دائرة حساس تدفق الهواء"],
+"P0101":["Mass air flow circuit range/performance","قراءة حساس تدفق الهواء خارج المدى"],
+"P0102":["Mass air flow circuit low input","إشارة حساس تدفق الهواء منخفضة"],
+"P0103":["Mass air flow circuit high input","إشارة حساس تدفق الهواء مرتفعة"],
+"P0105":["Manifold absolute pressure circuit malfunction","خلل في دائرة حساس ضغط مجمع السحب"],
+"P0106":["MAP circuit range/performance","قراءة حساس ضغط السحب خارج المدى"],
+"P0107":["MAP circuit low input","إشارة حساس ضغط السحب منخفضة"],
+"P0108":["MAP circuit high input","إشارة حساس ضغط السحب مرتفعة"],
+"P0110":["Intake air temperature circuit malfunction","خلل في دائرة حساس حرارة هواء السحب"],
+"P0113":["Intake air temperature circuit high input","إشارة حساس حرارة هواء السحب مرتفعة"],
+"P0115":["Engine coolant temperature circuit malfunction","خلل في دائرة حساس حرارة سائل التبريد"],
+"P0116":["Coolant temperature circuit range/performance","قراءة حرارة سائل التبريد خارج المدى"],
+"P0117":["Coolant temperature circuit low input","إشارة حرارة سائل التبريد منخفضة"],
+"P0118":["Coolant temperature circuit high input","إشارة حرارة سائل التبريد مرتفعة"],
+"P0120":["Throttle position sensor circuit malfunction","خلل في دائرة حساس وضع الخانق"],
+"P0121":["Throttle position sensor range/performance","قراءة حساس الخانق خارج المدى"],
+"P0122":["Throttle position sensor low input","إشارة حساس الخانق منخفضة"],
+"P0123":["Throttle position sensor high input","إشارة حساس الخانق مرتفعة"],
+"P0125":["Insufficient coolant temperature for closed loop","حرارة سائل التبريد غير كافية للدورة المغلقة"],
+"P0128":["Coolant thermostat below regulating temperature","الثرموستات لا يصل لحرارة التشغيل"],
+"P0130":["O2 sensor circuit malfunction (B1S1)","خلل في دائرة حساس الأكسجين (بنك 1 حساس 1)"],
+"P0131":["O2 sensor circuit low voltage (B1S1)","جهد حساس الأكسجين منخفض (بنك 1 حساس 1)"],
+"P0132":["O2 sensor circuit high voltage (B1S1)","جهد حساس الأكسجين مرتفع (بنك 1 حساس 1)"],
+"P0133":["O2 sensor circuit slow response (B1S1)","استجابة حساس الأكسجين بطيئة (بنك 1 حساس 1)"],
+"P0134":["O2 sensor circuit no activity (B1S1)","لا توجد إشارة من حساس الأكسجين (بنك 1 حساس 1)"],
+"P0135":["O2 sensor heater circuit malfunction (B1S1)","خلل في دائرة سخان حساس الأكسجين (بنك 1 حساس 1)"],
+"P0136":["O2 sensor circuit malfunction (B1S2)","خلل في دائرة حساس الأكسجين (بنك 1 حساس 2)"],
+"P0137":["O2 sensor circuit low voltage (B1S2)","جهد حساس الأكسجين منخفض (بنك 1 حساس 2)"],
+"P0138":["O2 sensor circuit high voltage (B1S2)","جهد حساس الأكسجين مرتفع (بنك 1 حساس 2)"],
+"P0141":["O2 sensor heater circuit malfunction (B1S2)","خلل في دائرة سخان حساس الأكسجين (بنك 1 حساس 2)"],
+"P0150":["O2 sensor circuit malfunction (B2S1)","خلل في دائرة حساس الأكسجين (بنك 2 حساس 1)"],
+"P0151":["O2 sensor circuit low voltage (B2S1)","جهد حساس الأكسجين منخفض (بنك 2 حساس 1)"],
+"P0152":["O2 sensor circuit high voltage (B2S1)","جهد حساس الأكسجين مرتفع (بنك 2 حساس 1)"],
+"P0155":["O2 sensor heater circuit malfunction (B2S1)","خلل في دائرة سخان حساس الأكسجين (بنك 2 حساس 1)"],
+"P0170":["Fuel trim malfunction (bank 1)","خلل في تصحيح خليط الوقود (بنك 1)"],
+"P0171":["System too lean (bank 1)","الخليط فقير جداً (بنك 1)"],
+"P0172":["System too rich (bank 1)","الخليط غني جداً (بنك 1)"],
+"P0173":["Fuel trim malfunction (bank 2)","خلل في تصحيح خليط الوقود (بنك 2)"],
+"P0174":["System too lean (bank 2)","الخليط فقير جداً (بنك 2)"],
+"P0175":["System too rich (bank 2)","الخليط غني جداً (بنك 2)"],
+"P0201":["Injector circuit cylinder 1","دائرة بخاخ الأسطوانة 1"],
+"P0202":["Injector circuit cylinder 2","دائرة بخاخ الأسطوانة 2"],
+"P0203":["Injector circuit cylinder 3","دائرة بخاخ الأسطوانة 3"],
+"P0204":["Injector circuit cylinder 4","دائرة بخاخ الأسطوانة 4"],
+"P0205":["Injector circuit cylinder 5","دائرة بخاخ الأسطوانة 5"],
+"P0206":["Injector circuit cylinder 6","دائرة بخاخ الأسطوانة 6"],
+"P0207":["Injector circuit cylinder 7","دائرة بخاخ الأسطوانة 7"],
+"P0208":["Injector circuit cylinder 8","دائرة بخاخ الأسطوانة 8"],
+"P0218":["Transmission fluid over temperature","حرارة زيت ناقل الحركة مرتفعة"],
+"P0230":["Fuel pump primary circuit","دائرة مضخة الوقود الرئيسية"],
+"P0234":["Turbocharger overboost condition","ضغط التيربو أعلى من الحد"],
+"P0243":["Turbocharger wastegate solenoid A","ملف صمام بوابة التيربو A"],
+"P0261":["Cylinder 1 injector circuit low","دائرة بخاخ الأسطوانة 1 منخفضة"],
+"P0300":["Random/multiple cylinder misfire detected","فقدان اشتعال في أكثر من أسطوانة"],
+"P0301":["Cylinder 1 misfire detected","فقدان اشتعال في الأسطوانة 1"],
+"P0302":["Cylinder 2 misfire detected","فقدان اشتعال في الأسطوانة 2"],
+"P0303":["Cylinder 3 misfire detected","فقدان اشتعال في الأسطوانة 3"],
+"P0304":["Cylinder 4 misfire detected","فقدان اشتعال في الأسطوانة 4"],
+"P0305":["Cylinder 5 misfire detected","فقدان اشتعال في الأسطوانة 5"],
+"P0306":["Cylinder 6 misfire detected","فقدان اشتعال في الأسطوانة 6"],
+"P0307":["Cylinder 7 misfire detected","فقدان اشتعال في الأسطوانة 7"],
+"P0308":["Cylinder 8 misfire detected","فقدان اشتعال في الأسطوانة 8"],
+"P0325":["Knock sensor 1 circuit malfunction","خلل في دائرة حساس الطرق"],
+"P0335":["Crankshaft position sensor A circuit","دائرة حساس موضع العمود المرفقي"],
+"P0340":["Camshaft position sensor A circuit (bank 1)","دائرة حساس موضع عمود الكامات (بنك 1)"],
+"P0351":["Ignition coil A primary/secondary circuit","دائرة ملف الإشعال A"],
+"P0352":["Ignition coil B primary/secondary circuit","دائرة ملف الإشعال B"],
+"P0353":["Ignition coil C primary/secondary circuit","دائرة ملف الإشعال C"],
+"P0354":["Ignition coil D primary/secondary circuit","دائرة ملف الإشعال D"],
+"P0400":["Exhaust gas recirculation flow","تدفق نظام إعادة تدوير العادم"],
+"P0401":["EGR flow insufficient","تدفق العادم المُعاد غير كافٍ"],
+"P0402":["EGR flow excessive","تدفق العادم المُعاد زائد"],
+"P0403":["EGR control circuit","دائرة التحكم بإعادة تدوير العادم"],
+"P0404":["EGR circuit range/performance","دائرة إعادة تدوير العادم خارج المدى"],
+"P0420":["Catalyst system efficiency below threshold (bank 1)","كفاءة المحول الحفاز أقل من الحد (بنك 1)"],
+"P0430":["Catalyst system efficiency below threshold (bank 2)","كفاءة المحول الحفاز أقل من الحد (بنك 2)"],
+"P0440":["Evaporative emission system","نظام أبخرة الوقود"],
+"P0441":["EVAP system incorrect purge flow","تدفق التطهير في نظام الأبخرة غير صحيح"],
+"P0442":["EVAP system small leak detected","تسريب صغير في نظام الأبخرة"],
+"P0443":["EVAP purge control valve circuit","دائرة صمام تطهير الأبخرة"],
+"P0444":["EVAP purge control valve circuit open","دائرة صمام تطهير الأبخرة مفتوحة"],
+"P0446":["EVAP vent control circuit","دائرة تهوية نظام الأبخرة"],
+"P0455":["EVAP system large leak detected","تسريب كبير في نظام الأبخرة"],
+"P0456":["EVAP system very small leak detected","تسريب صغير جداً في نظام الأبخرة"],
+"P0457":["EVAP system leak detected (fuel cap loose/off)","تسريب في نظام الأبخرة (غطاء الوقود غير محكم)"],
+"P0460":["Fuel level sensor circuit","دائرة حساس مستوى الوقود"],
+"P0463":["Fuel level sensor circuit high input","إشارة حساس مستوى الوقود مرتفعة"],
+"P0480":["Cooling fan 1 control circuit","دائرة التحكم بمروحة التبريد 1"],
+"P0500":["Vehicle speed sensor A","حساس سرعة السيارة A"],
+"P0501":["Vehicle speed sensor A range/performance","قراءة حساس سرعة السيارة خارج المدى"],
+"P0505":["Idle control system malfunction","خلل في نظام التحكم بالوضع الخامل"],
+"P0506":["Idle control system RPM lower than expected","دورات المحرك في الوضع الخامل أقل من المتوقع"],
+"P0507":["Idle control system RPM higher than expected","دورات المحرك في الوضع الخامل أعلى من المتوقع"],
+"P0520":["Engine oil pressure sensor circuit","دائرة حساس ضغط زيت المحرك"],
+"P0521":["Engine oil pressure sensor range/performance","قراءة ضغط الزيت خارج المدى"],
+"P0560":["System voltage malfunction","خلل في جهد النظام"],
+"P0562":["System voltage low","جهد النظام منخفض"],
+"P0563":["System voltage high","جهد النظام مرتفع"],
+"P0571":["Brake switch A circuit","دائرة مفتاح الفرامل A"],
+"P0600":["Serial communication link","خط الاتصال التسلسلي"],
+"P0601":["Internal control module memory checksum error","خطأ في ذاكرة وحدة التحكم"],
+"P0602":["Control module programming error","خطأ في برمجة وحدة التحكم"],
+"P0603":["Internal control module KAM error","خطأ في الذاكرة الدائمة لوحدة التحكم"],
+"P0604":["Internal control module RAM error","خطأ في ذاكرة RAM لوحدة التحكم"],
+"P0605":["Internal control module ROM error","خطأ في ذاكرة ROM لوحدة التحكم"],
+"P0606":["ECM/PCM processor","معالج وحدة التحكم بالمحرك"],
+"P0607":["Control module performance","أداء وحدة التحكم"],
+"P0620":["Generator control circuit","دائرة التحكم بالمولد"],
+"P0630":["VIN not programmed or mismatch","رقم الهيكل غير مبرمج أو غير مطابق"],
+"P0700":["Transmission control system (MIL request)","نظام التحكم بناقل الحركة (طلب لمبة الأعطال)"],
+"P0705":["Transmission range sensor circuit","دائرة حساس وضع ناقل الحركة"],
+"P0715":["Input/turbine speed sensor circuit","دائرة حساس سرعة الدخل"],
+"P0720":["Output speed sensor circuit","دائرة حساس سرعة الخرج"],
+"P0725":["Engine speed input circuit","دائرة إدخال سرعة المحرك"],
+"P0730":["Incorrect gear ratio","نسبة تروس غير صحيحة"],
+"P0731":["Gear 1 incorrect ratio","نسبة الترس الأول غير صحيحة"],
+"P0732":["Gear 2 incorrect ratio","نسبة الترس الثاني غير صحيحة"],
+"P0733":["Gear 3 incorrect ratio","نسبة الترس الثالث غير صحيحة"],
+"P0734":["Gear 4 incorrect ratio","نسبة الترس الرابع غير صحيحة"],
+"P0740":["Torque converter clutch circuit","دائرة قابض محول العزم"],
+"P0741":["Torque converter clutch stuck off","قابض محول العزم لا يعمل"],
+"P0742":["Torque converter clutch stuck on","قابض محول العزم ملتصق"],
+"P0743":["Torque converter clutch circuit electrical","خلل كهربائي في دائرة قابض محول العزم"],
+"P0750":["Shift solenoid A","ملف تغيير السرعة A"],
+"P0755":["Shift solenoid B","ملف تغيير السرعة B"],
+"P0760":["Shift solenoid C","ملف تغيير السرعة C"],
+"P0765":["Shift solenoid D","ملف تغيير السرعة D"],
+"P0770":["Shift solenoid E","ملف تغيير السرعة E"],
+"P2002":["Diesel particulate filter efficiency below threshold","كفاءة فلتر الجسيمات أقل من الحد"],
+"P2004":["Intake manifold runner control stuck open","مسار مجمع السحب عالق مفتوح"],
+"P2015":["Intake manifold runner position sensor","حساس موضع مسار مجمع السحب"],
+"P2101":["Throttle actuator control motor circuit range/performance","دائرة محرك الخانق خارج المدى"],
+"P2111":["Throttle actuator control system stuck open","نظام الخانق عالق مفتوح"],
+"P2112":["Throttle actuator control system stuck closed","نظام الخانق عالق مغلق"],
+"P2119":["Throttle body range/performance","جسم الخانق خارج المدى"],
+"P2122":["Accelerator pedal position sensor D circuit low","دائرة حساس دواسة الوقود D منخفضة"],
+"P2127":["Accelerator pedal position sensor E circuit low","دائرة حساس دواسة الوقود E منخفضة"],
+"P2135":["Throttle/pedal position sensor A/B correlation","عدم توافق بين حساسي الخانق A و B"],
+"P2138":["Accelerator pedal position sensor D/E correlation","عدم توافق بين حساسي الدواسة D و E"],
+"P2181":["Cooling system performance","أداء نظام التبريد"],
+"P2187":["System too lean at idle (bank 1)","الخليط فقير في الوضع الخامل (بنك 1)"],
+"P2188":["System too rich at idle (bank 1)","الخليط غني في الوضع الخامل (بنك 1)"],
+"P2195":["O2 sensor signal stuck lean (B1S1)","إشارة حساس الأكسجين عالقة فقيرة (بنك 1 حساس 1)"],
+"P2196":["O2 sensor signal stuck rich (B1S1)","إشارة حساس الأكسجين عالقة غنية (بنك 1 حساس 1)"],
+"P2237":["O2 sensor positive current circuit open (B1S1)","دائرة تيار حساس الأكسجين مفتوحة (بنك 1 حساس 1)"],
+"P2270":["O2 sensor signal stuck lean (B1S2)","إشارة حساس الأكسجين عالقة فقيرة (بنك 1 حساس 2)"],
+"P2271":["O2 sensor signal stuck rich (B1S2)","إشارة حساس الأكسجين عالقة غنية (بنك 1 حساس 2)"],
+"P2450":["EVAP switching valve performance","أداء صمام تحويل الأبخرة"],
+"P2610":["ECM/PCM internal engine off timer performance","مؤقت إيقاف المحرك داخل وحدة التحكم"],
+"B0001":["Driver frontal stage 1 deployment control","دائرة الوسادة الهوائية للسائق"],
+"B0010":["Passenger frontal stage 1 deployment control","دائرة الوسادة الهوائية للراكب"],
+"B0020":["Left side airbag deployment control","دائرة الوسادة الهوائية الجانبية اليسرى"],
+"B0028":["Right side airbag deployment control","دائرة الوسادة الهوائية الجانبية اليمنى"],
+"B0051":["Airbag deployment commanded","أمر بإطلاق الوسائد الهوائية مسجل"],
+"B0090":["Left front side impact sensor","حساس الصدمة الجانبي الأمامي الأيسر"],
+"B1000":["ECU malfunction","خلل في وحدة التحكم"],
+"B1318":["Battery voltage low","جهد البطارية منخفض"],
+"B1421":["Solar sensor circuit","دائرة حساس الشمس"],
+"B1481":["Seat belt buckle switch","مفتاح حزام الأمان"],
+"B1600":["Ignition key transponder signal","إشارة مفتاح الإشعال المشفر"],
+"B2103":["Antenna not connected","الهوائي غير موصول"],
+"C0035":["Left front wheel speed sensor circuit","دائرة حساس سرعة العجلة الأمامية اليسرى"],
+"C0040":["Right front wheel speed sensor circuit","دائرة حساس سرعة العجلة الأمامية اليمنى"],
+"C0045":["Left rear wheel speed sensor circuit","دائرة حساس سرعة العجلة الخلفية اليسرى"],
+"C0050":["Right rear wheel speed sensor circuit","دائرة حساس سرعة العجلة الخلفية اليمنى"],
+"C0110":["Pump motor circuit","دائرة محرك المضخة"],
+"C0265":["EBCM relay circuit","دائرة مرحل وحدة الفرامل"],
+"C1095":["ABS hydraulic pump motor circuit","دائرة محرك مضخة ABS"],
+"C1200":["ABS pump motor relay circuit","دائرة مرحل مضخة ABS"],
+"U0001":["High speed CAN communication bus","ناقل CAN عالي السرعة"],
+"U0073":["Control module communication bus A off","ناقل الاتصال A متوقف"],
+"U0100":["Lost communication with ECM/PCM A","انقطع الاتصال بوحدة التحكم بالمحرك"],
+"U0101":["Lost communication with TCM","انقطع الاتصال بوحدة التحكم بناقل الحركة"],
+"U0121":["Lost communication with ABS control module","انقطع الاتصال بوحدة ABS"],
+"U0126":["Lost communication with steering angle sensor","انقطع الاتصال بحساس زاوية التوجيه"],
+"U0140":["Lost communication with body control module","انقطع الاتصال بوحدة التحكم بالهيكل"],
+"U0155":["Lost communication with instrument panel cluster","انقطع الاتصال بلوحة العدادات"],
+"U0164":["Lost communication with HVAC control module","انقطع الاتصال بوحدة التكييف"],
+"U1000":["Class 2 communication malfunction","خلل في شبكة الاتصال Class 2"],
+"U1900":["CAN bus communication error","خطأ في الاتصال بناقل CAN"]
+};
+const DTC_SYS={P:["Powertrain","المحرك وناقل الحركة"],B:["Body","الهيكل"],C:["Chassis","الشاسيه"],U:["Network","الشبكة"]};
+function dtcInfo(code,lang){
+  const e=DTCS[code];
+  if(e)return e[lang==='ar'?1:0];
+  const p=code[0];
+  if(/^P0/.test(code)&&!/^P00/.test(code))return lang==='ar'?'كود خاص بالصانع':'Manufacturer specific code';
+  return lang==='ar'?'كود غير معروف في القاعدة':'Not in the database';
+}
+function dtcSystem(code,lang){const s=DTC_SYS[code[0]];return s?(lang==='ar'?s[1]:s[0]):(lang==='ar'?'غير معروف':'Unknown');}
+//DTC-END
+//SIM-START
+const SIM=(()=>{
+ const hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const SP=[0x01,0x03,0x04,0x05,0x06,0x07,0x08,0x09,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x12,0x13,0x14,0x15,0x18,0x19,0x1C,0x1D,0x1E,0x1F,0x21,0x22,0x23,0x2C,0x2D,0x2E,0x2F,0x30,0x31,0x32,0x33,0x3C,0x3D,0x3E,0x3F,0x41,0x42,0x43,0x44,0x45,0x46,0x47,0x48,0x49,0x4A,0x4B,0x4C,0x4D,0x4E,0x4F,0x50,0x51,0x52,0x53,0x54,0x55,0x56,0x57,0x58,0x59,0x5A,0x5C,0x5D,0x5E,0x5F,0x20,0x40];
+ let st={spaces:true,echo:true,headers:false,t0:Date.now(),profile:'faults',vin:'WDD2050421A123456'};
+ let cleared=null;
+ const t=()=>cleared!=null?(Date.now()-cleared)/1000:(Date.now()-st.t0)/1000;
+ function car(){
+   const s=t(),cyc=s%180;
+   let speed;
+   if(cyc<8)speed=0;else if(cyc<32)speed=(cyc-8)*2.5;
+   else if(cyc<92)speed=60+6*Math.sin((cyc-32)/6);
+   else if(cyc<112)speed=Math.max(0,60-(cyc-92)*3);
+   else if(cyc<150)speed=Math.max(0,20+3*Math.sin((cyc-112)/4));
+   else speed=Math.max(0,20-(cyc-150)*1.4);
+   const rpm=speed>1?800+speed*32+Math.sin(s*2.1)*28:800+Math.sin(s*1.7)*22;
+   const cool=clamp(26+70*(1-Math.exp(-s/95)),20,92);
+   const load=speed>1?clamp(18+speed*0.72+Math.sin(s*0.7)*3,5,88):clamp(14+Math.sin(s)*2,5,30);
+   const maf=clamp(rpm*load*0.00018,1.2,120);
+   const thr=clamp(7+load*0.92,4,95);
+   const o2=0.45+0.38*Math.sin(s*2.4)+(Math.sin(s*7)>0.6?0.12:0);
+   return {s,speed,rpm,cool,load,maf,thr,o2,volt:14.1+Math.sin(s/3)*0.06};
+ }
+ function w2(v){v=Math.max(0,Math.round(v));return [v>>8,v&255];}
+ function bytesFor(pid){
+   const c=car(),s=c.s;
+   switch(pid){
+    case 0x01:return [st.profile==='faults'?0x83:0x00,0x07,0x67,0x20];
+    case 0x02:return [0x03,0x01];
+    case 0x03:return [0x02];
+    case 0x04:return [Math.round(c.load*255/100)];
+    case 0x05:return [Math.round(c.cool+40)];
+    case 0x06:case 0x08:case 0x55:case 0x57:return [Math.round(128-2.3*128/100)];
+    case 0x07:case 0x09:case 0x56:case 0x58:return [Math.round(128+1.6*128/100)];
+    case 0x0A:return [Math.round(330/3)];
+    case 0x0B:return [Math.round(101+c.load*0.32)];
+    case 0x0C:return w2(c.rpm*4);
+    case 0x0D:return [Math.round(c.speed)];
+    case 0x0E:return [Math.round((12+Math.sin(s/5)*4+64)*2)];
+    case 0x0F:return [Math.round(32+40)];
+    case 0x10:return w2(c.maf*100);
+    case 0x11:case 0x47:case 0x48:case 0x49:case 0x4A:case 0x4B:return [Math.round(c.thr*255/100)];
+    case 0x12:return [0x00];
+    case 0x13:return [0x33];
+    case 0x14:return [Math.round(clamp(c.o2,0.05,1.1)*200),0xFF];
+    case 0x15:return [Math.round(0.62*200),0x88];
+    case 0x18:return [Math.round(clamp(c.o2*0.95,0.05,1.1)*200),0xFF];
+    case 0x19:return [Math.round(0.58*200),0x8A];
+    case 0x1C:return [6];
+    case 0x1D:return [0x03];
+    case 0x1E:return [0x00];
+    case 0x1F:return w2(Math.round(s)%65536);
+    case 0x21:return w2(312);
+    case 0x22:return w2(420);
+    case 0x23:return w2(340+c.load*4);
+    case 0x2C:return [Math.round(15)];
+    case 0x2D:return [Math.round(128+1)];
+    case 0x2E:return [Math.round(12)];
+    case 0x2F:return [Math.round(62*255/100)];
+    case 0x30:return [14];
+    case 0x31:return w2(1840);
+    case 0x32:return [0x80,0x00];
+    case 0x33:return [101];
+    case 0x3C:case 0x3D:case 0x3E:case 0x3F:return w2(Math.round((430+c.load*4+40)*10));
+    case 0x41:return [st.profile==='faults'?0x03:0x00,0x07,0x67,0x20];
+    case 0x42:return w2(c.volt*1000);
+    case 0x43:return w2(c.load*255/100*0.85);
+    case 0x44:return w2(14.7*32768);
+    case 0x45:case 0x4C:case 0x5A:return [Math.round(c.thr*255/100*0.9)];
+    case 0x46:return [Math.round(30+40)];
+    case 0x4D:return w2(95);
+    case 0x4E:return w2(3200);
+    case 0x4F:return [0x0F,0x0F,0x0F,0x0F];
+    case 0x50:return [0x0A,0x0A,0x0A,0x0A];
+    case 0x51:return [1];
+    case 0x52:return [0];
+    case 0x53:return w2(12.8*200);
+    case 0x54:return [0x80,0x00];
+    case 0x59:return w2(350);
+    case 0x5C:return [Math.round(95+40)];
+    case 0x5D:return w2((8+210)*128);
+    case 0x5E:return w2(c.maf*3600/(14.7*745)*20);
+    case 0x5F:return [0x04];
+   }
+   return null;
+ }
+ function bitmap(base){const b=[0,0,0,0];for(let i=0;i<32;i++){if(SP.includes(base+i+1))b[i>>3]|=0x80>>(i&7);}return b;}
+ const DTC_C=()=>st.profile==='faults'?[[0x03,0x01],[0x01,0x71]]:[];
+ const DTC_P=()=>st.profile==='faults'?[[0x04,0x20]]:[];
+ const DTC_X=()=>st.profile==='faults'?[[0x03,0x01]]:[];
+ function isoFrames(b){
+   const out=[];const len=b.length;
+   if(len<=7)return [b.map(hex).join(st.spaces?' ':'')];
+   out.push(hex(len).padStart(3,'0'));
+   let i=0,k=0;
+   while(i<len){const chunk=b.slice(i,i+7);out.push(k+': '+chunk.map(hex).join(' '));i+=7;k++;}
+   return out;
+ }
+ function txt(pid,str){const b=[0x49,pid,0x01];for(const ch of str)b.push(ch.charCodeAt(0));return isoFrames(b);}
+ function obd(cmd){
+   const m=cmd.match(/^([0-9A-F]{2})([0-9A-F]{2})?([0-9A-F]*)$/);
+   if(!m)return ['?'];
+   const mode=parseInt(m[1],16),pid=m[2]?parseInt(m[2],16):null;
+   if(mode===0x01){
+     if(pid===null)return ['?'];
+     if(pid===0x00||pid===0x20||pid===0x40||pid===0x60)return [[0x41,pid,...bitmap(pid)]];
+     const b=bytesFor(pid);if(!b)return ['NO DATA'];
+     return [[0x41,pid,...b]];
+   }
+   if(mode===0x02){
+     if(pid===0x02){const d=DTC_C()[0]||[0,0];return [[0x42,0x02,d[0],d[1]]];}
+     const b=pid==null?null:bytesFor(pid);if(!b)return ['NO DATA'];return [[0x42,pid,...b]];
+   }
+   if(mode===0x03||mode===0x07||mode===0x0A){
+     const list=mode===0x03?DTC_C():mode===0x07?DTC_P():DTC_X();
+     const body=[];list.forEach(d=>body.push(d[0],d[1]));
+     if(!body.length)return ['NO DATA'];
+     return [[0x40+mode,...body]];
+   }
+   if(mode===0x04){cleared=Date.now();st.profile='clean';return [[0x44]];}
+   if(mode===0x08){
+     if(pid===0x00)return [[0x48,0x00,0x80,0x00,0x00,0x00]];
+     if(pid===0x01)return [[0x48,0x01,0x01]];
+     return ['NO DATA'];
+   }
+   if(mode===0x06){
+     if(pid===0x00)return [[0x46,0x00,0x80,0x00,0x00,0x00]];
+     if(pid===0x01)return [[0x46,0x01,0x00,0x64,0x00,0x00,0x00,0x64]];
+     return ['NO DATA'];
+   }
+   if(mode===0x09){
+     if(pid===0x02)return {text:txt(0x02,st.vin)};
+     if(pid===0x04)return {text:txt(0x04,'37805RNAA540')};
+     if(pid===0x06)return [[0x49,0x06,0x01,0x2A,0x7B,0xC4,0x11]];
+     if(pid===0x0A)return {text:txt(0x0A,'ECM-EngineControl')};
+     return ['NO DATA'];
+   }
+   return ['NO DATA'];
+ }
+ function answer(cmd){
+   const up=cmd.trim().toUpperCase().replace(/\s+/g,'');
+   const out=[];
+   if(st.echo&&up)out.push(cmd.trim());
+   if(!up)return '\r>';
+   if(up.startsWith('AT')){
+     const a=up.slice(2);let r='OK';
+     if(a==='Z')r='\rELM327 v1.5';
+     else if(a==='I')r='ELM327 v1.5';
+     else if(a==='@1')r='OBDII to RS232 Interpreter';
+     else if(a==='@2')r='';
+     else if(a==='DP')r='AUTO, ISO 15765-4 (CAN 11/500)';
+     else if(a==='DPN')r='A6';
+     else if(a==='RV')r=car().volt.toFixed(1)+'V';
+     else if(a==='KW'||a==='KW1')r='';
+     else if(a==='KW0')r='OK';
+     else if(a==='CV')r='0100';
+     else if(a==='E0'){st.echo=false;r='OK';}
+     else if(a==='E1'){st.echo=true;r='OK';}
+     else if(a==='S0'){st.spaces=false;r='OK';}
+     else if(a==='S1'){st.spaces=true;r='OK';}
+     else if(a==='H0'){st.headers=false;r='OK';}
+     else if(a==='H1'){st.headers=true;r='OK';}
+     else if(/^(L0|L1|AT0|AT1|AT2|SP[0-9A-C]|ST[0-9A-F]{1,2}|AL|TA|CRA|CRA[0-9A-F]{3}|SH[0-9A-F]{3}|FCSH[0-9A-F]{3}|FCSD[0-9A-F]{6}|FCSM[0-9]|PB[0-9A-F]{2}|IB[0-9A-F]{2}|IIA[0-9A-F]|SI|WM|SW|B|BRD[0-9A-F]{2}|CSM[0-9]|PP[0-9A-F ]*|AMC|AMT[0-9]|AR|BD|RD|R0|R1|M0|M1|D|FC|FE|IFR[0-9]|JE|JHF[0-9]|JTM[0-9]|RA[0-9]{2}|SR[0-9A-F]{2}|V[0-9]|IGN|T[0-9])$/.test(a))r='OK';
+     else r='?';
+     out.push(r);
+     return out.join('\r')+'\r>';
+   }
+   const res=obd(up);
+   if(res&&res.text){out.push(...res.text);return out.join('\r')+'\r>';}
+   if(!res||!res.length)out.push('NO DATA');
+   else for(const msg of res)out.push(Array.isArray(msg)?msg.map(hex).join(st.spaces?' ':''):msg);
+   return out.join('\r')+'\r>';
+ }
+ return {
+   answer,
+   setProfile(p){st.profile=p;cleared=Date.now();},
+   getProfile(){return st.profile;},
+   reset(){st.t0=Date.now();cleared=null;st.spaces=true;st.echo=true;st.headers=false;st.profile='faults';},
+   vin:()=>st.vin
+ };
+})();
+//SIM-END
+/* ================= state ================= */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const LS={g(k,d){try{const v=localStorage.getItem('obd.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem('obd.'+k,JSON.stringify(v))}catch(e){}}};
+const App={lang:LS.g('lang','ar'),units:LS.g('units','metric'),scr:'dash',conn:null,tr:null,
+ supported:[],live:{},hist:{},dtcs:{c:[],p:[],x:[]},rd:null,ff:null,vin:null,cal:null,ecu:null,cvn:null,
+ info:{},log:[],busy:0,tab:'c',car:LS.g('car',{make:'Chery',model:'Tiggo',engine:'1.6',year:''}),
+ trip:{dist:0,fuel:0,t:Date.now(),maxSpeed:0},recording:false,rec:[],price:LS.g('price',15),
+ filter:'',demoProfile:LS.g('demoProfile','faults'),lastErr:null};
+function x(en,ar){return App.lang==='ar'?ar:en}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m,ms=1900){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
+function sheet(html){$('#sheetBody').innerHTML=html;$('#sheet').classList.add('open')}
+function closeSheet(){$('#sheet').classList.remove('open')}
+document.addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+/* ================= units / format ================= */
+function unitLabel(u){
+  if(App.units==='imp'){
+    if(u==='kmh')return 'mph';if(u==='C')return '°F';if(u==='km')return 'mi';
+    if(u==='kPa')return 'psi';if(u==='Lh')return 'gal/h';if(u==='gs')return 'lb/min';
+  }
+  return ({C:'°C',kmh:'km/h',gs:'g/s',Lh:'L/h',deg:'°',rpm:'rpm',s:'s',min:'min',km:'km',kPa:'kPa',Pa:'Pa',V:'V','%':'%','λ':'λ','':' '})[u]||u;
+}
+function conv(u,v){
+  if(App.units!=='imp')return v;
+  if(u==='kmh')return v*0.621371;if(u==='C')return v*9/5+32;if(u==='km')return v*0.621371;
+  if(u==='kPa')return v*0.145038;if(u==='Lh')return v*0.264172;if(u==='gs')return v*0.132277;
+  return v;
+}
+function dec(u,v){
+  if(u==='rpm'||u==='kmh'||u==='C'||u==='%'||u==='s'||u==='min'||u==='km'||u==='kPa'||u==='Pa')return 0;
+  if(u==='V'||u==='λ')return 2;
+  if(Math.abs(v)>=1000)return 0;
+  return 1;
+}
+function fmtVal(pid){
+  const d=PIDS[pid],v=App.live[pid];
+  if(v==null)return {t:'—',u:''};
+  if(typeof v==='string')return {t:v,u:''};
+  const val=conv(d.u,v);
+  return {t:val.toFixed(dec(d.u,val)),u:unitLabel(d.u)};
+}
+function pidName(pid){const d=PIDS[pid];return d?(App.lang==='ar'?d.ar:d.en):('PID '+hex2(pid))}
+/* ================= log ================= */
+function logAdd(c,r){App.log.push({t:new Date(),c,r:String(r||'').replace(/\r/g,' ').replace(/\n/g,' ').slice(0,300)});if(App.log.length>300)App.log.shift();}
+/* ================= transport ================= */
+let _pend=null,_pendTimer=null;
+window.onBridgeData=function(text){if(_pend){const p=_pend;_pend=null;clearTimeout(_pendTimer);p.res(text)}}
+window.onBridgeState=function(s,msg){if(s==='closed'||s==='error'){if(_pend){const p=_pend;_pend=null;clearTimeout(_pendTimer);p.rej(new Error(msg||s))}setConn(null);toast(msg||x('Connection lost','انقطع الاتصال'))}}
+function nativeSend(cmd,to){
+  return new Promise((res,rej)=>{
+    if(typeof AWBridge==='undefined')return rej(new Error('bridge'));
+    _pend={res,rej};
+    try{AWBridge.send(cmd)}catch(e){_pend=null;return rej(e)}
+    clearTimeout(_pendTimer);
+    _pendTimer=setTimeout(()=>{if(_pend){_pend=null;rej(new Error('timeout'))}},to||8000);
+  });
+}
+function makeTransport(kind,opt){
+  if(kind==='demo')return {send:async c=>{await sleep(8+Math.random()*16);return SIM.answer(c)},close(){}};
+  return {send:(c,to)=>nativeSend(c,to),close(){try{AWBridge.disconnect()}catch(e){}}};
+}
+/* ================= adapter ================= */
+const A={
+  async raw(c,to){
+    if(!App.tr)throw new Error('noconn');
+    const raw=await App.tr.send(c,to||8000);
+    logAdd(c,raw);
+    return raw;
+  },
+  async cmd(c,to){return parseElm(await A.raw(c,to))},
+  async pid(p,to){const r=await A.cmd('01'+hex2(p),to);return r.err?null:dataAfter(r,[0x41,p])}
+};
+function setConn(c){
+  App.conn=c;
+  const chip=$('#connChip'),txt=$('#connTxt');
+  if(c){chip.classList.add('on');txt.textContent=c.kind==='demo'?x('Demo car','سيارة تجريبية'):c.label}
+  else{chip.classList.remove('on');txt.textContent=x('Not connected','غير متصل')}
+}
+async function connect(kind,opt){
+  if(App.busy)return;
+  App.busy++;
+  try{
+    App.tr=makeTransport(kind,opt);
+    setConn({kind,label:opt&&opt.label?opt.label:kind});
+    const st=$('#connTxt');st.innerHTML='<span class="spin"></span>';
+    await A.raw('ATZ',9000);
+    await sleep(150);
+    for(const c of ['ATE0','ATL0','ATS0','ATH0','ATSP0']){try{await A.raw(c,3000)}catch(e){}}
+    await discover();
+    App.busy--;
+    setConn(App.conn);
+    toast(x('Connected','تم الاتصال'));
+    go(App.scr);
+    pollStart();
+  }catch(e){
+    App.busy--;
+    App.lastErr=e.message;
+    setConn(null);App.tr=null;
+    toast(x('Could not connect: ','تعذر الاتصال: ')+(e.message||e),3200);
+    if(kind!=='demo')helpSheet();
+  }
+}
+async function discover(){
+  App.supported=[];App.live={};App.hist={};
+  const PAGE=new Set([0x20,0x40,0x60]);
+  for(const base of [0x00,0x20,0x40]){
+    let b=null;try{b=await A.pid(base)}catch(e){}
+    if(!b)break;
+    const s=supportedFrom(base,b);
+    App.supported.push(...s.filter(p=>!PAGE.has(p)));
+    if(!s.includes(base+0x20))break;
+  }
+  App.supported=App.supported.filter(p=>PIDS[p]);
+  const g=async(pid,fn)=>{try{const b=await A.pid(pid);if(b)fn(b)}catch(e){}};
+  await g(0x1C,b=>App.info.std=decodeText(0x1C,b,App.lang));
+  await g(0x51,b=>App.info.fuel=decodeText(0x51,b,App.lang));
+  try{const r=await A.cmd('ATI');App.info.adapter=(r.msgs||[]).length?String.fromCharCode(...(r.msgs[0]||[])):''}catch(e){}
+  try{const r=await A.cmd('ATDPN');App.info.proto=String.fromCharCode(...((r.msgs&&r.msgs[0])||[]))}catch(e){}
+  try{const r=await A.cmd('ATRV');App.info.volt=String.fromCharCode(...((r.msgs&&r.msgs[0])||[]))}catch(e){}
+  try{const r=await A.cmd('0902');App.vin=parseVin(r)}catch(e){}
+  try{const r=await A.cmd('0904');App.cal=asciiFrom(r,0x04)}catch(e){}
+  try{const r=await A.cmd('090A');App.ecu=asciiFrom(r,0x0A)}catch(e){}
+  try{const r=await A.cmd('0906');const b=dataAfter(r,[0x49,0x06]);App.cvn=b?b.map(hex2).join(' '):null}catch(e){}
+  await readReadiness(true);
+}
+/* ================= polling ================= */
+let polling=false;
+const DASH=[0x0C,0x0D,0x05,0x04,0x11,0x42,0x2F,0x10,0x0F,0x0E,0x5E];
+function pollList(){
+  if(App.scr==='dash')return DASH.filter(p=>App.supported.includes(p));
+  if(App.scr==='sensors')return App.supported;
+  return [];
+}
+async function pollLoop(){
+  let last=Date.now();
+  while(polling){
+    if(!App.tr||App.busy){await sleep(250);continue}
+    const list=pollList();
+    if(!list.length){await sleep(400);continue}
+    const slow=App.conn&&App.conn.kind!=='demo';
+    for(const p of list){
+      if(!polling)break;
+      try{
+        const b=await A.pid(p,slow?2500:6000);
+        if(b){
+          const d=PIDS[p];
+          const v=d&&d.t?decodeText(p,b,App.lang):decodePid(p,b);
+          if(v!=null&&!(typeof v==='number'&&!isFinite(v)))setLive(p,v);
+        }
+      }catch(e){}
+      await sleep(slow?12:18);
+    }
+    const now=Date.now(),dt=(now-last)/1000;last=now;
+    tripTick(dt);
+    updateLiveDom();
+    await sleep(App.scr==='sensors'?60:110);
+  }
+}
+function setLive(p,v){
+  App.live[p]=v;
+  if(typeof v==='number'){
+    const h=App.hist[p]||(App.hist[p]=[]);
+    h.push(v);if(h.length>90)h.shift();
+  }
+}
+function tripTick(dt){
+  const sp=App.live[0x0D],fr=App.live[0x5E];
+  if(typeof sp==='number'&&sp>0){App.trip.dist+=sp*dt/3600;if(sp>App.trip.maxSpeed)App.trip.maxSpeed=sp}
+  if(typeof fr==='number'&&fr>0)App.trip.fuel+=fr*dt/3600;
+  if(App.recording)App.rec.push({t:Date.now(),...Object.fromEntries(Object.entries(App.live).filter(([k,v])=>typeof v==='number'))});
+  if(App.rec.length>20000)App.recording=false;
+}
+function pollStart(){if(polling)return;polling=true;pollLoop()}
+function pollStop(){polling=false}
+/* ================= data operations ================= */
+async function readReadiness(quiet){
+  try{const b=await A.pid(0x01);if(b){App.rd=readiness(b);App.live[0x01]=decodeText(0x01,b,App.lang);if(!quiet)render()}}catch(e){}
+}
+async function readCodes(){
+  if(!App.tr)return toast(x('Connect first','اتصل أولاً'));
+  App.busy++;
+  try{
+    const out={c:[],p:[],x:[]};
+    for(const [m,k] of [[3,'c'],[7,'p'],[10,'x']]){
+      try{const r=await A.cmd(hex2(m)+'00');out[k]=dtcsFrom(r,m)}catch(e){}
+    }
+    App.dtcs=out;
+    await readReadiness(true);
+    render();
+    const n=out.c.length+out.p.length+out.x.length;
+    toast(n?x(n+' code(s) found',n+' كود'):x('No trouble codes','لا توجد أكواد أعطال'));
+  }finally{App.busy--}
+}
+async function clearCodes(){
+  App.busy++;
+  try{
+    await A.cmd('04');
+    App.dtcs={c:[],p:[],x:[]};
+    await readReadiness(true);
+    render();
+    toast(x('Codes cleared, MIL off','تم مسح الأكواد وإطفاء اللمبة'));
+  }catch(e){toast(x('Clear failed','فشل المسح'))}
+  finally{App.busy--}
+}
+async function readFreeze(){
+  App.busy++;
+  try{
+    const r=await A.cmd('0200');
+    const supp=r.err?[]:supportedFrom(0x00,dataAfter(r,[0x42,0x00])||[]);
+    const list=(supp.length?supp:[0x02,0x04,0x05,0x0C,0x0D,0x0E,0x0F,0x10,0x11]).slice(0,14);
+    const rows=[];
+    for(const p of list){
+      try{
+        const rr=await A.cmd('02'+hex2(p));
+        const b=dataAfter(rr,[0x42,p]);
+        if(b){
+          const d=PIDS[p];
+          const v=d&&d.t?decodeText(p,b,App.lang):decodePid(p,b);
+          if(v!=null)rows.push({p,v,d});
+        }
+      }catch(e){}
+    }
+    App.ff=rows;
+    render();
+    if(!rows.length)toast(x('No freeze frame stored','لا يوجد إطار مجمد محفوظ'));
+  }finally{App.busy--}
+}
+async function readMode06(){
+  App.busy++;
+  try{
+    const r=await A.cmd('0600');
+    const b=dataAfter(r,[0x46,0x00]);
+    const mids=b?supportedFrom(0x00,b):[];
+    const rows=[];
+    for(const m of mids.slice(0,16)){
+      try{const rr=await A.cmd('06'+hex2(m));const d=dataAfter(rr,[0x46,m]);if(d)rows.push({m,d})}catch(e){}
+    }
+    App.m06=rows;render();
+    if(!rows.length)toast(x('This car does not report test results','هذه السيارة لا تدعم نتائج الاختبارات'));
+  }finally{App.busy--}
+}
+async function readMode08(){
+  App.busy++;
+  try{
+    const r=await A.cmd('0800');
+    const b=dataAfter(r,[0x48,0x00]);
+    const tids=b?supportedFrom(0x00,b):[];
+    App.m08=tids;render();
+    if(!tids.length)toast(x('This car does not support standard control tests','هذه السيارة لا تدعم اختبارات التحكم القياسية'));
+  }finally{App.busy--}
+}
+async function runMode08(tid){
+  App.busy++;
+  try{
+    const r=await A.cmd('08'+hex2(tid),12000);
+    toast(r.err?x('Not supported','غير مدعوم'):x('Control test sent','تم إرسال أمر الاختبار'));
+  }catch(e){toast(x('Test failed','فشل الاختبار'))}
+  finally{App.busy--;render()}
+}
+/* ================= export ================= */
+function download(name,text,mime){
+  const b=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function exportLog(){
+  const head='AW OBD log '+new Date().toISOString()+'\nCar: '+(App.car.make||'')+' '+(App.car.model||'')+' '+(App.car.year||'')+'\nAdapter: '+(App.info.adapter||'')+' Protocol: '+(App.info.proto||'')+' VIN: '+(App.vin||'')+'\n\n';
+  const body=App.log.map(l=>l.t.toISOString().slice(11,23)+'  > '+l.c+'\n            < '+l.r).join('\n');
+  download('aw-obd-log.txt',head+body);
+}
+function exportCsv(){
+  const pids=Object.keys(App.rec[0]||{}).filter(k=>k!=='t');
+  const rows=['time,'+pids.map(p=>pidName(+p)).join(',')];
+  for(const r of App.rec)rows.push(new Date(r.t).toISOString()+','+pids.map(p=>r[p]==null?'':r[p]).join(','));
+  download('aw-obd-log.csv',rows.join('\n'),'text/csv');
+}
+/* ================= screens ================= */
+function go(s){App.scr=s;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.scr===s));window.scrollTo(0,0);render()}
+function render(){
+  const el=$('#scr');
+  let h='';
+  if(!App.conn&&App.scr!=='more')h=connectScreen();
+  else if(App.scr==='dash')h=dashScreen();
+  else if(App.scr==='sensors')h=sensorsScreen();
+  else if(App.scr==='codes')h=codesScreen();
+  else if(App.scr==='tests')h=testsScreen();
+  else h=moreScreen();
+  el.innerHTML=h;
+  updateLiveDom();
+}
+function connectScreen(){
+  const nw=typeof AWBridge==='undefined';
+  return `<div class="card fade">
+    <h2>${x('Connect to your car','اتصل بسيارتك')}</h2>
+    <p class="sub">${x('Plug the ELM327 adapter into the OBD-II port under the dashboard, switch the ignition on, then connect.','ركّب وصلة ELM327 في منفذ OBD-II أسفل التابلو، افتح الكونتاكت، ثم اتصل.')}</p>
+  </div>
+  <div class="card">
+    <button class="btn primary" data-act="demo">${x('Try the demo car','جرّب السيارة التجريبية')}</button>
+    <div style="height:10px"></div>
+    <button class="btn" data-act="bt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg> ${x('Bluetooth adapter','وصلة بلوتوث')}</button>
+    <div style="height:10px"></div>
+    <button class="btn" data-act="wifi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 8.5a16 16 0 0120 0M5.5 12a11 11 0 0113 0M9 15.5a6 6 0 016 0"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg> ${x('Wi-Fi adapter','وصلة واي فاي')}</button>
+  </div>
+  <div class="card tight">
+    <div class="kv"><span>${x('Your car','سيارتك')}</span><b>${esc(carName())}</b></div>
+    <div class="kv"><span>${x('App','التطبيق')}</span><b>AW OBD</b></div>
+  </div>
+  <div class="row">
+    <button class="btn ghost" data-act="help">${x('Connection help','مساعدة الاتصال')}</button>
+  </div>
+  ${nw?`<div class="banner info" style="margin-top:12px">${x('Bluetooth and Wi-Fi need the Android app. In this browser page the demo car is fully usable.','البلوتوث والواي فاي يعملان في تطبيق أندرويد. هنا في المتصفح يمكنك تجربة السيارة التجريبية بالكامل.')}</div>`:''}`;
+}
+function carName(){const c=App.car;return [c.make,c.model,c.year].filter(Boolean).join(' ')||x('Not set','غير محددة')}
+function dashScreen(){
+  const mil=App.rd?App.rd.mil:null;
+  const cnt=App.rd?App.rd.count:0;
+  return `<div class="card fade" style="padding-bottom:8px">
+    <div class="gauge">
+      <svg viewBox="0 0 200 200">
+        <defs><linearGradient id="gr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0d9e97"/><stop offset="1" stop-color="#3ff0d8"/></linearGradient></defs>
+        <circle cx="100" cy="100" r="82" fill="none" stroke="#18232f" stroke-width="13" stroke-linecap="round" stroke-dasharray="386 515" transform="rotate(135 100 100)"/>
+        <circle id="arcRpm" cx="100" cy="100" r="82" fill="none" stroke="url(#gr)" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 515" transform="rotate(135 100 100)" style="transition:stroke-dasharray .2s"/>
+      </svg>
+      <div class="center">
+        <div class="speed"><span data-live="0x0D">—</span><small>${unitLabel('kmh')}</small></div>
+        <div class="rpmtxt"><span data-live="0x0C">—</span> rpm</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:2px">
+      <div class="pill ${mil?'bad':'good'}" style="flex:1;text-align:center;padding:8px">${mil==null?'MIL ?':mil?x('MIL ON','لمبة العطل مضيئة'):x('MIL off','لمبة العطل مطفأة')}</div>
+      <div class="pill ${cnt?'warn':''}" style="flex:1;text-align:center;padding:8px">${cnt} ${x('codes','كود')}</div>
+    </div>
+  </div>
+  <div class="grid2">
+    ${stat(0x05,x('Coolant','حرارة المياه'))}
+    ${stat(0x04,x('Engine load','حمل المحرك'))}
+    ${stat(0x11,x('Throttle','الخانق'))}
+    ${stat(0x42,x('Battery','البطارية'))}
+  </div>
+  <div class="card">
+    <div class="h">${x('Fuel','الوقود')}</div>
+    <div class="stat" style="border:0;padding:0;background:transparent">
+      <div class="v"><span data-live="0x2F">—</span><span style="font-size:11.5px;color:var(--dim)">%</span></div>
+      <div class="bar"><i data-bar="0x2F" style="width:0"></i></div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div><div class="k" style="font-size:11.5px;color:var(--dim)">${x('Fuel rate','معدل الاستهلاك')}</div><div style="font-size:17px;font-weight:800"><span data-live="0x5E">—</span> <span style="font-size:11px;color:var(--dim)">${unitLabel('Lh')}</span></div></div>
+      <div><div class="k" style="font-size:11.5px;color:var(--dim)">${x('Trip distance','مسافة الرحلة')}</div><div style="font-size:17px;font-weight:800" id="tripDist" dir="ltr">0</div></div>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn" data-act="readcodes">${x('Read codes','اقرأ الأكواد')}</button>
+    <button class="btn" data-act="clearcodes">${x('Clear codes','مسح الأكواد')}</button>
+  </div>`;
+}
+function stat(pid,label){
+  return `<div class="stat"><div class="k">${esc(label)}</div><div class="v"><span data-live="0x${hex2(pid)}">—</span><span>${unitLabel(PIDS[pid].u)}</span></div></div>`;
+}
+function sensorsScreen(){
+  const q=App.filter.toLowerCase();
+  const list=App.supported.filter(p=>PIDS[p]).filter(p=>!q||pidName(p).toLowerCase().includes(q));
+  if(!App.supported.length)return `<div class="card"><div class="empty"><span class="big">≋</span>${x('Reading the sensor list from the car…','جارٍ قراءة قائمة الحساسات من السيارة…')}</div></div>`;
+  return `<div class="card tight" style="padding:8px 12px"><input type="text" id="sensorFilter" placeholder="${x('Search sensors','ابحث عن حساس')}" value="${esc(App.filter)}"></div>
+  <div class="card" style="padding:0;overflow:hidden">
+    ${list.length?list.map(p=>PIDS[p].t?`<div class="sensor" data-sensor="0x${hex2(p)}">
+      <div class="nm"><b>${esc(pidName(p))}</b><small dir="ltr">PID 01 ${hex2(p)}</small><div class="tv" data-live="0x${hex2(p)}">—</div></div>
+      <div class="val" style="min-width:18px">›</div>
+    </div>`:`<div class="sensor" data-sensor="0x${hex2(p)}">
+      <div class="nm"><b>${esc(pidName(p))}</b><small dir="ltr">PID 01 ${hex2(p)}</small></div>
+      <canvas data-spark="0x${hex2(p)}"></canvas>
+      <div class="val"><span data-live="0x${hex2(p)}">—</span><u>${unitLabel(PIDS[p].u)}</u></div>
+    </div>`).join(''):`<div class="empty">${x('No matching sensor','لا يوجد حساس مطابق')}</div>`}
+  </div>
+  <p class="sub" style="text-align:center;font-size:12px">${App.supported.length} ${x('readings available on this car','قراءة متاحة في هذه السيارة')}</p>`;
+}
+function codesScreen(){
+  const t=App.tab,list=App.dtcs[t]||[];
+  const tabName={c:[x('Confirmed','مؤكدة'),App.dtcs.c.length],p:[x('Pending','معلقة'),App.dtcs.p.length],x:[x('Permanent','دائمة'),App.dtcs.x.length]};
+  return `<div class="card tight fade">
+    <div class="row" style="align-items:center">
+      <div class="pill ${App.rd&&App.rd.mil?'bad':'good'}">${App.rd&&App.rd.mil?x('MIL ON','اللمبة مضيئة'):x('MIL off','اللمبة مطفأة')}</div>
+      <div class="pill">${App.rd?App.rd.count:0} ${x('reported','كود')}</div>
+    </div>
+  </div>
+  <div class="seg">
+    ${['c','p','x'].map(k=>`<button data-act="tab:${k}" class="${t===k?'on':''}">${tabName[k][0]} (${tabName[k][1]})</button>`).join('')}
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    ${list.length?list.map(c=>`<div class="dtc">
+      <div class="code">${c}</div>
+      <div class="d">${esc(dtcInfo(c,App.lang))}<small>${esc(dtcSystem(c,App.lang))}</small></div>
+      <button class="iconbtn" data-act="dtcinfo:${c}" style="width:30px;height:30px;font-size:13px">?</button>
+    </div>`).join(''):`<div class="empty"><span class="big">✓</span>${t==='c'?x('No confirmed codes','لا توجد أكواد مؤكدة'):t==='p'?x('No pending codes','لا توجد أكواد معلقة'):x('No permanent codes','لا توجد أكواد دائمة')}</div>`}
+  </div>
+  <div class="row">
+    <button class="btn primary" data-act="readcodes">${x('Read codes','اقرأ الأكواد')}</button>
+    <button class="btn danger" data-act="clearcodes">${x('Clear codes','امسح الأكواد')}</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn ghost" data-act="library">${x('Code library','مكتبة الأكواد')}</button>
+  </div>`;
+}
+function testsScreen(){
+  const rd=App.rd;
+  const mon=rd?rd.mon:[];
+  const monName={misfire:[x('Misfire','فقدان الاشتعال')],fuel:[x('Fuel system','نظام الوقود')],comp:[x('Components','المكونات')],cat:[x('Catalyst','الكتالست')],hcat:[x('Heated catalyst','الكتالست المسخن')],evap:[x('EVAP','أبخرة الوقود')],air:[x('Secondary air','الهواء الثانوي')],ac:[x('A/C refrigerant','غاز التكييف')],o2:[x('O2 sensor','حساس الأكسجين')],o2h:[x('O2 heater','سخان حساس الأكسجين')],egr:[x('EGR','EGR')],nmhc:[x('NMHC catalyst','كتالست NMHC')],nox:[x('NOx adsorber','ممتص NOx')],boost:[x('Boost pressure','ضغط التوربو')],exh:[x('Exhaust gas sensor','حساس العادم')],pm:[x('Particulate filter','فلتر الجسيمات')]};
+  return `<div class="card fade">
+    <div class="h">${x('Readiness monitors','فحوصات الجاهزية')}</div>
+    ${mon.length?mon.map(m=>`<div class="kv"><span>${esc((monName[m.k]||[m.k])[0])}</span><span class="pill ${m.ready?'good':'warn'}">${m.ready?x('Ready','جاهز'):x('Not ready','غير جاهز')}</span></div>`).join(''):`<p class="sub">${x('Connect to read the monitors.','اتصل لقراءة الفحوصات.')}</p>`}
+  </div>
+  <div class="card">
+    <div class="h">${x('Freeze frame','الإطار المجمد')}</div>
+    ${App.ff?App.ff.map(r=>`<div class="kv"><span>${esc(pidName(r.p))}</span><b class="${r.d&&!r.d.t?'num':''}">${esc(String(r.d&&r.d.t?r.v:(r.d?conv(r.d.u,r.v).toFixed(dec(r.d.u,r.v)):r.v)))} ${r.d&&!r.d.t?unitLabel(r.d.u):''}</b></div>`).join(''):`<p class="sub">${x('The snapshot the ECU saved when the fault was set.','اللقطة التي حفظتها وحدة التحكم عند تسجيل العطل.')}</p>`}
+    <div style="height:10px"></div>
+    <button class="btn" data-act="freeze">${x('Read freeze frame','اقرأ الإطار المجمد')}</button>
+  </div>
+  <div class="card">
+    <div class="h">${x('On-board test results (Mode 06)','نتائج الاختبارات الداخلية (وضع 06)')}</div>
+    ${App.m06?App.m06.map(r=>`<div class="kv"><span class="mono">MID ${hex2(r.m)}</span><b class="mono">${r.d.map(hex2).join(' ')}</b></div>`).join(''):`<p class="sub">${x('Detailed per-monitor test values reported by the ECU.','قيم اختبار تفصيلية ترسلها وحدة التحكم.')}</p>`}
+    <div style="height:10px"></div>
+    <button class="btn" data-act="m06">${x('Read test results','اقرأ نتائج الاختبارات')}</button>
+  </div>
+  <div class="card">
+    <div class="h">${x('Control tests (Mode 08)','اختبارات التحكم (وضع 08)')}</div>
+    <p class="sub" style="margin-bottom:10px">${x('Standard bi-directional tests. Only some cars answer these.','اختبارات تحكم قياسية. بعض السيارات فقط تستجيب لها.')}</p>
+    ${App.m08?App.m08.map(t=>`<div class="kv"><span>${x('Test','اختبار')} ${hex2(t)}</span><button class="btn" style="width:auto;padding:7px 12px;font-size:12px" data-act="m08run:${t}">${x('Run','نفّذ')}</button></div>`).join(''):''}
+    <button class="btn" data-act="m08">${x('Check what this car supports','اعرف ما تدعمه السيارة')}</button>
+  </div>
+  <div class="card">
+    <div class="h">${x('Vehicle','السيارة')}</div>
+    <div class="kv"><span>VIN</span><b class="mono">${esc(App.vin||'—')}</b></div>
+    <div class="kv"><span>${x('Calibration ID','معرّف المعايرة')}</span><b class="mono">${esc(App.cal||'—')}</b></div>
+    <div class="kv"><span>${x('Calibration verification','تحقق المعايرة')}</span><b class="mono">${esc(App.cvn||'—')}</b></div>
+    <div class="kv"><span>ECU</span><b class="mono">${esc(App.ecu||'—')}</b></div>
+    <div class="kv"><span>${x('OBD standard','معيار OBD')}</span><b>${esc(App.info.std||'—')}</b></div>
+    <div class="kv"><span>${x('Fuel type','نوع الوقود')}</span><b>${esc(App.info.fuel||'—')}</b></div>
+    <div class="kv"><span>${x('Protocol','البروتوكول')}</span><b class="mono">${esc(App.info.proto||'—')}</b></div>
+    <div class="kv"><span>${x('Adapter','الوصلة')}</span><b class="mono">${esc(App.info.adapter||'—')}</b></div>
+  </div>`;
+}
+function moreScreen(){
+  const rec=App.recording;
+  return `<div class="card fade">
+    <div class="h">${x('Your car','سيارتك')}</div>
+    <div class="kv"><span>${x('Profile','الملف')}</span><b>${esc(carName())}</b></div>
+    <div style="height:10px"></div>
+    <button class="btn ghost" data-act="car">${x('Edit car','عدّل السيارة')}</button>
+  </div>
+  <div class="card">
+    <div class="h">${x('Settings','الإعدادات')}</div>
+    <div class="kv"><span>${x('Language','اللغة')}</span><button class="btn" style="width:auto;padding:7px 14px;font-size:12.5px" data-act="lang">${App.lang==='ar'?'العربية':'English'}</button></div>
+    <div class="kv"><span>${x('Units','الوحدات')}</span><button class="btn" style="width:auto;padding:7px 14px;font-size:12.5px" data-act="units">${App.units==='metric'?x('Metric','متري'):x('Imperial','إنجليزي')}</button></div>
+    <div class="kv"><span>${x('Fuel price / litre','سعر اللتر')}</span><b>${App.price}</b></div>
+  </div>
+  <div class="card">
+    <div class="h">${x('Data logging','تسجيل البيانات')}</div>
+    <p class="sub" style="margin-bottom:10px">${rec?x('Recording. Every reading is being saved.','جارٍ التسجيل. كل القراءات تُحفظ.'):x('Record every reading while you drive, then export a CSV.','سجّل كل القراءات أثناء السير ثم صدّرها كملف CSV.')}</p>
+    <div class="row">
+      <button class="btn ${rec?'danger':''}" data-act="rec">${rec?x('Stop','إيقاف'):x('Start recording','ابدأ التسجيل')}</button>
+      <button class="btn" data-act="csv" ${App.rec.length?'':'disabled'}>CSV (${App.rec.length})</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h">${x('Trip','الرحلة')}</div>
+    <div class="kv"><span>${x('Distance','المسافة')}</span><b id="tripDist2" dir="ltr">—</b></div>
+    <div class="kv"><span>${x('Fuel used','الوقود المستهلك')}</span><b id="tripFuel" dir="ltr">—</b></div>
+    <div class="kv"><span>${x('Cost','التكلفة')}</span><b id="tripCost" dir="ltr">—</b></div>
+    <div class="kv"><span>${x('Max speed','أقصى سرعة')}</span><b id="tripMax" dir="ltr">—</b></div>
+    <div style="height:10px"></div>
+    <button class="btn ghost" data-act="tripreset">${x('Reset trip','تصفير الرحلة')}</button>
+  </div>
+  <div class="card">
+    <div class="h">${x('Connection','الاتصال')}</div>
+    <div class="row">
+      <button class="btn ghost" data-act="help">${x('Help','مساعدة')}</button>
+      <button class="btn ghost" data-act="log">${x('Diagnostic log','سجل التشخيص')}</button>
+    </div>
+    ${App.conn?`<div style="height:10px"></div><button class="btn danger" data-act="disc">${x('Disconnect','قطع الاتصال')}</button>`:''}
+  </div>
+  <div class="card tight">
+    <div class="kv"><span>AW OBD</span><b>1.0</b></div>
+    <p class="sub" style="font-size:12px;margin-top:6px">${x('Free, no ads, no account, no tracking. Works with ELM327 Bluetooth and Wi-Fi adapters.','مجاني، بلا إعلانات، بلا حساب، بلا تتبع. يعمل مع وصلات ELM327 بلوتوث وواي فاي.')}</p>
+  </div>`;
+}
+/* ================= live dom ================= */
+function updateLiveDom(){
+  $$('[data-live]').forEach(el=>{
+    const p=parseInt(el.dataset.live,16);const f=fmtVal(p);
+    el.textContent=f.t;
+  });
+  const arc=$('#arcRpm');
+  if(arc){const v=App.live[0x0C]||0;const pct=Math.max(0,Math.min(1,v/7000));arc.setAttribute('stroke-dasharray',(386*pct).toFixed(1)+' 515')}
+  $$('canvas[data-spark]').forEach(cv=>{const p=parseInt(cv.dataset.spark,16);drawSpark(cv,App.hist[p]||[])});
+  $$('[data-bar]').forEach(el=>{const p=parseInt(el.dataset.bar,16);const d=PIDS[p];const v=App.live[p];
+    const pct=v==null?0:Math.max(0,Math.min(100,(v-(d.min||0))/(((d.max||100)-(d.min||0))||1)*100));el.style.width=pct+'%'});
+  const km=conv('km',App.trip.dist);
+  const t1=$('#tripDist');if(t1)t1.textContent=km.toFixed(1)+' '+unitLabel('km');
+  const t2=$('#tripDist2');if(t2)t2.textContent=km.toFixed(1)+' '+unitLabel('km');
+  const tf=$('#tripFuel');if(tf)tf.textContent=(App.units==='imp'?App.trip.fuel*0.264172:App.trip.fuel).toFixed(2)+' '+(App.units==='imp'?'gal':'L');
+  const tc=$('#tripCost');if(tc)tc.textContent=(App.trip.fuel*App.price).toFixed(1);
+  const tm=$('#tripMax');if(tm)tm.textContent=conv('kmh',App.trip.maxSpeed).toFixed(0)+' '+unitLabel('kmh');
+}
+function drawSpark(cv,data){
+  const w=cv.width=Math.max(60,(cv.clientWidth||54)*2),h=cv.height=52;
+  const ctx=cv.getContext('2d');ctx.clearRect(0,0,w,h);
+  if(!data||data.length<2)return;
+  let min=Math.min(...data),max=Math.max(...data);
+  if(max-min<1e-9){min-=1;max+=1}
+  ctx.beginPath();ctx.lineWidth=2.6;ctx.strokeStyle='#18d3c0';ctx.lineJoin='round';ctx.lineCap='round';
+  data.forEach((v,i)=>{const px=i/(data.length-1)*(w-4)+2,py=h-3-((v-min)/(max-min))*(h-8);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});
+  ctx.stroke();
+}
+/* ================= sheets ================= */
+function sensorSheet(pid){
+  const d=PIDS[pid],h=App.hist[pid]||[];
+  const mn=h.length?Math.min(...h):null,mx=h.length?Math.max(...h):null;
+  const av=h.length?h.reduce((a,b)=>a+b,0)/h.length:null;
+  const f=v=>v==null?'—':(d.t?String(v):conv(d.u,v).toFixed(dec(d.u,v))+' '+unitLabel(d.u));
+  sheet(`<h2 style="margin-bottom:2px">${esc(pidName(pid))}</h2>
+  <p class="sub" style="margin-bottom:14px">PID 01 ${hex2(pid)}</p>
+  <div style="font-size:34px;font-weight:800;margin-bottom:6px">${f(App.live[pid])}</div>
+  <canvas class="chart" id="bigChart"></canvas>
+  <div class="grid2" style="margin-top:14px">
+    <div class="stat"><div class="k">${x('Min','أقل')}</div><div class="v" style="font-size:17px">${f(mn)}</div></div>
+    <div class="stat"><div class="k">${x('Max','أعلى')}</div><div class="v" style="font-size:17px">${f(mx)}</div></div>
+    <div class="stat"><div class="k">${x('Average','المتوسط')}</div><div class="v" style="font-size:17px">${f(av)}</div></div>
+    <div class="stat"><div class="k">${x('Samples','القراءات')}</div><div class="v" style="font-size:17px">${h.length}</div></div>
+  </div>
+  <div style="height:14px"></div>
+  <button class="btn ghost" onclick="closeSheet()">${x('Close','إغلاق')}</button>`);
+  const cv=$('#bigChart');
+  if(cv&&h.length>1){
+    const w=cv.width=cv.clientWidth*2||600,ht=cv.height=300;
+    const ctx=cv.getContext('2d');
+    let min=Math.min(...h),max=Math.max(...h);if(max-min<1e-9){min-=1;max+=1}
+    ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){const y=ht*i/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+    ctx.beginPath();ctx.lineWidth=4;ctx.strokeStyle='#18d3c0';ctx.lineJoin='round';
+    h.forEach((v,i)=>{const px=i/(h.length-1)*w,py=ht-8-((v-min)/(max-min))*(ht-20);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});
+    ctx.stroke();
+  }
+}
+function helpSheet(){
+  const nw=typeof AWBridge==='undefined';
+  sheet(`<h2>${x('Connection help','مساعدة الاتصال')}</h2>
+  <p class="sub" style="margin:8px 0 14px">${x('Most connection problems are the adapter, not the app.','أغلب مشاكل الاتصال سببها الوصلة وليس التطبيق.')}</p>
+  <div class="card tight" style="background:var(--card2)">
+    <div class="kv"><span>1</span><b>${x('Plug the adapter into the OBD-II port under the dashboard, driver side.','ركّب الوصلة في منفذ OBD-II أسفل التابلو ناحية السائق.')}</b></div>
+    <div class="kv"><span>2</span><b>${x('Turn the ignition on (engine running is best).','افتح الكونتاكت (تشغيل المحرك أفضل).')}</b></div>
+    <div class="kv"><span>3</span><b>${x('On the phone: Settings > Bluetooth > pair the adapter. PIN is usually 1234 or 0000.','على الهاتف: الإعدادات > البلوتوث > اربط الوصلة. الرمز عادة 1234 أو 0000.')}</b></div>
+    <div class="kv"><span>4</span><b>${x('Come back here and press Bluetooth adapter.','ارجع هنا واضغط وصلة بلوتوث.')}</b></div>
+  </div>
+  <p class="sub" style="margin:12px 0 8px">${x('If it still fails: the cheap adapters often need the ignition cycled, and some Wi-Fi adapters use 192.168.0.10 port 35000.','لو فشل: بعض الوصلات تحتاج إعادة الكونتاكت، ووصلات الواي فاي غالباً 192.168.0.10 منفذ 35000.')}</p>
+  ${nw?`<div class="banner info">${x('Bluetooth works in the Android app, not in this browser page.','البلوتوث يعمل في تطبيق أندرويد وليس في صفحة المتصفح.')}</div>`:''}
+  <div class="row"><button class="btn" data-act="log">${x('Open diagnostic log','افتح سجل التشخيص')}</button><button class="btn ghost" onclick="closeSheet()">${x('Close','إغلاق')}</button></div>`);
+}
+function logSheet(){
+  const txt=App.log.slice(-120).map(l=>l.t.toTimeString().slice(0,8)+' > '+esc(l.c)+'\n   < '+esc(l.r)).join('\n');
+  sheet(`<h2>${x('Diagnostic log','سجل التشخيص')}</h2>
+  <p class="sub" style="margin:6px 0 10px">${x('If something fails, send me this log.','لو فشل شيء، أرسل لي هذا السجل.')}</p>
+  <div class="card" style="max-height:46vh;overflow:auto;background:#0b1219"><pre class="mono" style="margin:0;white-space:pre-wrap;font-size:11px;line-height:1.5">${txt||x('Empty','فارغ')}</pre></div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn primary" data-act="copylog">${x('Copy','نسخ')}</button>
+    <button class="btn" data-act="exportlog">${x('Save file','حفظ ملف')}</button>
+  </div>`);
+}
+function librarySheet(){
+  const codes=Object.keys(DTCS);
+  sheet(`<h2>${x('Code library','مكتبة الأكواد')}</h2>
+  <p class="sub" style="margin:6px 0 10px">${codes.length} ${x('standard codes with plain-language meanings.','كود قياسي بشرح مبسط.')}</p>
+  <input type="text" id="libSearch" placeholder="${x('Search code or word','ابحث بكود أو كلمة')}">
+  <div id="libList" class="card" style="padding:0;margin-top:10px;max-height:52vh;overflow:auto">
+    ${codes.slice(0,60).map(c=>`<div class="dtc"><div class="code">${c}</div><div class="d">${esc(dtcInfo(c,App.lang))}<small>${esc(dtcSystem(c,App.lang))}</small></div></div>`).join('')}
+  </div>`);
+  const inp=$('#libSearch');
+  inp.oninput=()=>{
+    const q=inp.value.toLowerCase();
+    const out=codes.filter(c=>c.toLowerCase().includes(q)||dtcInfo(c,App.lang).toLowerCase().includes(q)).slice(0,80);
+    $('#libList').innerHTML=out.length?out.map(c=>`<div class="dtc"><div class="code">${c}</div><div class="d">${esc(dtcInfo(c,App.lang))}<small>${esc(dtcSystem(c,App.lang))}</small></div></div>`).join(''):`<div class="empty">${x('Nothing found','لا نتائج')}</div>`;
+  };
+}
+function dtcSheet(code){
+  const mf=!/^[PCBU][0-3]/.test(code);
+  sheet(`<h2><span class="code">${code}</span></h2>
+  <p class="sub" style="margin:10px 0">${esc(dtcInfo(code,App.lang))}</p>
+  <div class="kv"><span>${x('System','النظام')}</span><b>${esc(dtcSystem(code,App.lang))}</b></div>
+  <div class="kv"><span>${x('Type','النوع')}</span><b>${mf?x('Manufacturer specific','خاص بالصانع'):x('Standard (SAE)','قياسي (SAE)')}</b></div>
+  ${mf?`<div class="banner warn" style="margin-top:12px">${x('Manufacturer codes are defined by the car maker, not by the OBD standard. The app cannot give a verified meaning for this one.','الأكواد الخاصة بالصانع يعرّفها المصنّع وليست في المعيار. التطبيق لا يستطيع إعطاء معنى مؤكد لهذا الكود.')}</div>`:''}
+  <div style="height:12px"></div>
+  <button class="btn" data-act="webcode:${code}">${x('Search this code on the web','ابحث عن هذا الكود على الإنترنت')}</button>`);
+}
+/* ================= actions ================= */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  if(a==='demo'){closeSheet();connect('demo')}
+  else if(a==='bt'){if(typeof AWBridge==='undefined'){helpSheet();return}pickBluetooth()}
+  else if(a==='wifi'){if(typeof AWBridge==='undefined'){helpSheet();return}wifiSheet()}
+  else if(a==='help')helpSheet();
+  else if(a==='log')logSheet();
+  else if(a==='library')librarySheet();
+  else if(a.startsWith('dtcinfo:'))dtcSheet(a.split(':')[1]);
+  else if(a.startsWith('webcode:')){const c=a.split(':')[1];const q=encodeURIComponent(c+' '+(App.car.make||'')+' '+(App.car.model||'')+' DTC');window.open('https://www.google.com/search?q='+q,'_blank')}
+  else if(a.startsWith('tab:')){App.tab=a.split(':')[1];render()}
+  else if(a==='readcodes'){closeSheet();readCodes()}
+  else if(a==='clearcodes'){confirmClear()}
+  else if(a==='freeze')readFreeze();
+  else if(a==='m06')readMode06();
+  else if(a==='m08')readMode08();
+  else if(a.startsWith('m08run:'))runMode08(parseInt(a.split(':')[1]));
+  else if(a==='lang'){App.lang=App.lang==='ar'?'en':'ar';LS.s('lang',App.lang);applyLang();render()}
+  else if(a==='units'){App.units=App.units==='metric'?'imp':'metric';LS.s('units',App.units);render()}
+  else if(a==='rec'){App.recording=!App.recording;if(!App.recording&&App.rec.length)exportCsv();render()}
+  else if(a==='csv')exportCsv();
+  else if(a==='exportlog')exportLog();
+  else if(a==='copylog'){const t=App.log.map(l=>l.t.toISOString()+' > '+l.c+' < '+l.r).join('\n');navigator.clipboard&&navigator.clipboard.writeText(t);toast(x('Copied','تم النسخ'))}
+  else if(a==='tripreset'){App.trip={dist:0,fuel:0,t:Date.now(),maxSpeed:0};render();toast(x('Trip reset','تم تصفير الرحلة'))}
+  else if(a==='car')carSheet();
+  else if(a==='disc'){try{App.tr&&App.tr.close()}catch(e){}App.tr=null;setConn(null);pollStop();render()}
+});
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-sensor]');
+  if(s)sensorSheet(parseInt(s.dataset.sensor,16));
+});
+function confirmClear(){
+  sheet(`<h2>${x('Clear trouble codes?','مسح أكواد الأعطال؟')}</h2>
+  <p class="sub" style="margin:10px 0 16px">${x('This turns off the check-engine light, erases the codes and resets the readiness monitors. The car will need a few drive cycles before it can pass an emissions test. If the fault is real, the code will come back.','هذا يطفئ لمبة الأعطال ويمسح الأكواد ويعيد ضبط فحوصات الجاهزية. السيارة تحتاج دورات قيادة قبل اختبار الانبعاثات. لو العطل حقيقي سيعود الكود.')}</p>
+  <div class="row"><button class="btn danger" data-act="doclear">${x('Clear now','امسح الآن')}</button><button class="btn ghost" onclick="closeSheet()">${x('Cancel','إلغاء')}</button></div>`);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-act="doclear"]')){closeSheet();clearCodes()}});
+function carSheet(){
+  sheet(`<h2>${x('Your car','سيارتك')}</h2>
+  <p class="sub" style="margin:6px 0 12px">${x('Used for the vehicle profile and code lookups. Nothing is sent anywhere.','تُستخدم لملف السيارة والبحث عن الأكواد. لا يُرسل شيء لأي مكان.')}</p>
+  <label class="f">${x('Make','الماركة')}</label><input type="text" id="cMake" value="${esc(App.car.make||'')}">
+  <div style="height:10px"></div>
+  <label class="f">${x('Model','الموديل')}</label><input type="text" id="cModel" value="${esc(App.car.model||'')}">
+  <div style="height:10px"></div>
+  <label class="f">${x('Year','السنة')}</label><input type="text" id="cYear" value="${esc(App.car.year||'')}" placeholder="2017">
+  <div style="height:10px"></div>
+  <label class="f">${x('Engine','المحرك')}</label><input type="text" id="cEngine" value="${esc(App.car.engine||'')}">
+  <div style="height:14px"></div>
+  <button class="btn primary" data-act="carsave">${x('Save','حفظ')}</button>`);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-act="carsave"]')){
+    App.car={make:$('#cMake').value.trim(),model:$('#cModel').value.trim(),year:$('#cYear').value.trim(),engine:$('#cEngine').value.trim()};
+    LS.s('car',App.car);closeSheet();render();toast(x('Saved','تم الحفظ'));
+  }
+});
+function pickBluetooth(){
+  let list=[];
+  try{list=JSON.parse(AWBridge.pairedDevices()||'[]')}catch(e){}
+  if(!list.length){
+    sheet(`<h2>${x('No paired adapter','لا توجد وصلة مربوطة')}</h2>
+    <p class="sub" style="margin:10px 0">${x('Pair the adapter in the phone Bluetooth settings first, then come back.','اربط الوصلة من إعدادات البلوتوث في الهاتف أولاً ثم ارجع.')}</p>
+    <div class="row"><button class="btn" data-act="help">${x('Help','مساعدة')}</button><button class="btn ghost" onclick="closeSheet()">${x('Close','إغلاق')}</button></div>`);
+    return;
+  }
+  sheet(`<h2>${x('Choose your adapter','اختر الوصلة')}</h2>
+  <div class="card" style="padding:0;margin-top:12px">
+    ${list.map(d=>`<div class="sensor" data-act="pickbt:${esc(d.address)}"><div class="nm"><b>${esc(d.name||'Unknown')}</b><small>${esc(d.address)}</small></div><div class="val">›</div></div>`).join('')}
+  </div>`);
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act^="pickbt:"]');if(!b)return;
+  const addr=b.dataset.act.slice(7);closeSheet();
+  await bridgeConnect(()=>AWBridge.connectBT(addr),addr);
+});
+function wifiSheet(){
+  sheet(`<h2>${x('Wi-Fi adapter','وصلة واي فاي')}</h2>
+  <p class="sub" style="margin:6px 0 12px">${x('Connect the phone to the adapter Wi-Fi network first. Usual address 192.168.0.10, port 35000.','اتصل بشبكة الوصلة أولاً. العنوان المعتاد 192.168.0.10 والمنفذ 35000.')}</p>
+  <label class="f">${x('Address','العنوان')}</label><input type="text" id="wHost" value="192.168.0.10">
+  <div style="height:10px"></div>
+  <label class="f">${x('Port','المنفذ')}</label><input type="text" id="wPort" value="35000">
+  <div style="height:14px"></div>
+  <button class="btn primary" data-act="wifigo">${x('Connect','اتصل')}</button>`);
+}
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('[data-act="wifigo"]'))return;
+  const host=$('#wHost').value.trim(),port=parseInt($('#wPort').value)||35000;closeSheet();
+  await bridgeConnect(()=>AWBridge.connectWifi(host,port),host);
+});
+async function bridgeConnect(fn,label){
+  toast(x('Connecting…','جارٍ الاتصال…'),4000);
+  try{fn()}catch(e){toast(x('Connection failed','فشل الاتصال'));helpSheet();return}
+  for(let i=0;i<60;i++){
+    await sleep(300);
+    let s='';try{s=AWBridge.state()}catch(e){}
+    if(s==='connected'){await connect('native',{label});return}
+    if(s==='error'){helpSheet();return}
+  }
+  toast(x('No answer from the adapter','لا استجابة من الوصلة'));
+  helpSheet();
+}
+function applyLang(){
+  document.documentElement.lang=App.lang;
+  document.documentElement.dir=App.lang==='ar'?'rtl':'ltr';
+  $('#nv-dash').textContent=x('Dash','العداد');
+  $('#nv-sensors').textContent=x('Sensors','الحساسات');
+  $('#nv-codes').textContent=x('Codes','الأكواد');
+  $('#nv-tests').textContent=x('Tests','الفحوصات');
+  $('#nv-more').textContent=x('More','المزيد');
+  if(App.conn)setConn(App.conn);else setConn(null);
+}
+$$('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.scr)));
+document.addEventListener('input',e=>{if(e.target.id==='sensorFilter'){App.filter=e.target.value;const v=e.target.value;render();const i=$('#sensorFilter');if(i){i.value=v;i.focus()}}});
+applyLang();go('dash');
+</script>
+</body>
+</html>
