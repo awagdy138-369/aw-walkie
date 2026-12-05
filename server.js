@@ -1,6 +1,6 @@
 const http=require('http'),fs=require('fs'),path=require('path');
 const {WebSocketServer}=require('ws');
-const PUB=__dirname;const OK=new Set(['/index.html','/tuner.html','/salah.html','/manifest.json','/icon.svg']);
+const PUB=__dirname;const OK=new Set(['/index.html','/tuner.html','/salah.html','/obd.html','/manifest.json','/icon.svg']);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.css':'text/css'};
 const server=http.createServer((req,res)=>{
   let u=req.url.split('?')[0]; if(u==='/'||u.startsWith('/r/'))u='/index.html';
