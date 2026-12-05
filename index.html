@@ -1,117 +1,172 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<meta name="theme-color" content="#1b1f2a"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
-<title>AW Walkie</title>
+<!doctype html><html lang="ar" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
+<title>AW Walkie Talkie</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#1b1f2a;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center}
-.wrap{width:100%;max-width:420px;padding:18px;display:flex;flex-direction:column;gap:14px;flex:1}
-h1{margin:6px 0;text-align:center;font-size:24px}
-input{width:100%;padding:14px;border-radius:12px;border:0;font-size:18px;text-align:center;user-select:text;-webkit-user-select:text}
-button.main{padding:14px;border:0;border-radius:12px;background:#e8542f;color:#fff;font-size:18px;font-weight:700}
-#room{display:none;flex:1;flex-direction:column;gap:12px}
-.top{display:flex;justify-content:space-between;align-items:center;font-size:15px;opacity:.9}
-.top button{background:#2c3345;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
-#who{font-size:14px;opacity:.8;min-height:20px;text-align:center}
-#status{text-align:center;font-size:17px;min-height:26px}
-#ptt{margin:10px auto;width:min(66vw,260px);height:min(66vw,260px);border-radius:50%;border:0;background:#e8542f;color:#fff;font-size:22px;font-weight:700;box-shadow:0 0 0 10px #2c3345;touch-action:none}
-#ptt.on{background:#2fbf71;box-shadow:0 0 0 14px #1f6b44;transform:scale(1.04)}
-#log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;max-height:30vh}
-.msg{background:#2c3345;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
-.msg button{background:#e8542f;border:0;color:#fff;border-radius:8px;padding:6px 12px}
-.hint{font-size:13px;opacity:.7;text-align:center}
-</style></head><body><div class="wrap">
-<h1>🎙️ AW Walkie</h1>
-<div id="join">
- <input id="name" placeholder="اسمك" maxlength="20"><div style="height:10px"></div>
- <input id="code" placeholder="كود الغرفة (مثلا FAMILY)" maxlength="8" style="text-transform:uppercase"><div style="height:14px"></div>
- <button class="main" id="go" style="width:100%">ادخل الغرفة</button>
- <p class="hint" style="color:#ffd37a;opacity:1">تنبيه: أي حد معاه كود الأوضة يقدر يسمعك. اختار كود صعب ومتديهوش إلا للي عايز تكلمه.</p>
- <p class="hint">اكتب نفس الكود مع اللي عايز تكلمه. هيطلب إذن الميكروفون.</p>
+html,body{margin:0;height:100%;background:#050506;color:#fff;font-family:system-ui,Tahoma,sans-serif;overflow:hidden}
+#app{height:100dvh;display:flex;justify-content:center;align-items:center}
+.radio{position:relative;width:min(94vw,440px);height:min(98dvh,860px);border-radius:46px 46px 38px 38px;background:linear-gradient(160deg,#2a2b30 0%,#141416 40%,#0c0c0e 100%);box-shadow:inset 0 0 0 3px #3a3b41,inset 0 0 40px #000,0 10px 40px #000;display:flex;flex-direction:column;align-items:center;padding:34px 22px 22px;gap:12px}
+.antenna{position:absolute;top:-34px;left:46px;width:26px;height:60px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,#08080a,#2b2c31,#08080a)}
+.knob{position:absolute;top:-14px;right:60px;width:44px;height:26px;border-radius:8px 8px 0 0;background:#1b1c20;box-shadow:inset 0 0 0 2px #34353b}
+.top{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px}
+#power{width:64px;height:64px;border-radius:50%;border:0;background:radial-gradient(circle,#10151c,#05070a);box-shadow:0 0 0 3px #2d2f36,0 0 14px 2px #1a4fa0;display:flex;align-items:center;justify-content:center}
+#power.on{box-shadow:0 0 0 3px #2d2f36,0 0 22px 6px #2f8bff}
+#power svg{width:30px;height:30px;stroke:#3a8bff;stroke-width:3;fill:none;stroke-linecap:round}
+#lcd{flex:1;height:96px;border-radius:12px;background:#1b1308;box-shadow:inset 0 0 0 3px #3a3b41,inset 0 0 18px #000;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;color:#ff9f1a}
+#lcd.off{background:#0c0c0d;color:#2a1c08}
+#lcd .lbl{font-size:10px;letter-spacing:1px;opacity:.85}
+#chbox{display:flex;flex-direction:column;align-items:center}
+#digits{display:flex;gap:6px}
+.seg{width:34px;height:60px}
+.seg path{fill:#2a1c08}.seg path.on{fill:#ff9f1a;filter:drop-shadow(0 0 4px #ff9f1a)}
+#lcd.off .seg path.on{fill:#2a1c08;filter:none}
+#ind{display:flex;flex-direction:column;gap:5px;align-items:flex-start;font-size:11px;font-weight:700}
+#vol{display:flex;gap:3px;align-items:flex-end;height:26px}
+#vol i{display:block;width:6px;background:#2a1c08;border-radius:1px}
+#vol i.on{background:#ff9f1a;box-shadow:0 0 4px #ff9f1a}
+#lcd.off #vol i.on{background:#2a1c08;box-shadow:none}
+#state{min-width:54px;text-align:center;padding:2px 4px;border-radius:4px;background:#2a1c08;color:#3a2810}
+#state.rx{background:#ff9f1a;color:#1b1308}#state.tx{background:#e23b2e;color:#fff}
+#lcd.off #state{background:#141011;color:#241a0f}
+.name{font-size:15px;opacity:.9;width:100%;text-align:center;min-height:20px;color:#ffb45a}
+.row{display:flex;gap:12px;width:100%;justify-content:center}
+.pill{flex:1;height:48px;border:0;border-radius:24px;color:#fff;font-weight:800;font-size:15px;box-shadow:0 0 0 3px #3a3b41,inset 0 -6px 10px rgba(0,0,0,.35),inset 0 5px 8px rgba(255,255,255,.35)}
+.pill:active{filter:brightness(.8)}
+.y{background:linear-gradient(#f4e04a,#a8940a);color:#2a2200}.g{background:linear-gradient(#5be35b,#157a15)}.b{background:linear-gradient(#5b7bff,#1b2c9a)}.r{background:linear-gradient(#ff6a6a,#9a1515)}
+.small{height:42px;font-size:13px}
+.panel{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.grille{width:78%;height:100%;max-height:120px;border-radius:50% 50% 46% 46%/22% 22% 78% 78%;background:repeating-linear-gradient(0deg,#0a0a0c 0 6px,#26272c 6px 10px);box-shadow:inset 0 0 0 4px #2f3036;opacity:.9}
+#ptt{width:min(62vw,230px);height:min(62vw,230px);max-height:26dvh;max-width:26dvh;border-radius:42% 42% 50% 50%/18% 18% 82% 82%;border:0;color:#cfd0d6;font-weight:900;font-size:26px;letter-spacing:3px;background:repeating-linear-gradient(0deg,#0a0a0c 0 7px,#2b2c32 7px 12px);box-shadow:0 0 0 5px #3a3b41,0 0 0 8px #0b0b0d,inset 0 0 20px #000;touch-action:none}
+#ptt span{background:#111;padding:4px 14px;border-radius:8px}
+#ptt.on{box-shadow:0 0 0 5px #e23b2e,0 0 26px 6px #e23b2e,inset 0 0 20px #000;color:#fff}
+#ptt:disabled{opacity:.35}
+#users{position:absolute;left:12px;right:12px;bottom:12px;max-height:60%;background:#0f1013ee;border-radius:22px;box-shadow:0 0 0 3px #3a3b41;padding:14px;display:none;flex-direction:column;gap:8px;overflow:auto;z-index:5}
+#users h3{margin:0 0 4px;font-size:16px;color:#ffb45a}
+.u{display:flex;justify-content:space-between;align-items:center;background:#1b1c21;border-radius:12px;padding:8px 12px;font-size:16px}
+.u button{border:0;border-radius:10px;padding:6px 12px;background:#2f3036;color:#fff}.u button.m{background:#9a1515}
+.setup{position:absolute;inset:0;border-radius:inherit;background:#0b0b0d;display:flex;flex-direction:column;gap:12px;padding:34px 26px;z-index:9;justify-content:center}
+.setup h1{margin:0 0 4px;text-align:center;font-size:26px;color:#ffb45a}
+.setup input{width:100%;padding:14px;border-radius:12px;border:0;font-size:18px;text-align:center;background:#f2f2f4;color:#111;user-select:text;-webkit-user-select:text}
+.setup .hint{font-size:13px;opacity:.75;text-align:center;margin:0}
+.warn{color:#ffd37a;opacity:1!important}
+</style></head><body><div id="app"><div class="radio">
+<div class="antenna"></div><div class="knob"></div>
+<div class="top">
+ <button id="power" aria-label="Power"><svg viewBox="0 0 32 32"><path d="M16 4v11M9 8a10 10 0 1 0 14 0"/></svg></button>
+ <div id="lcd" class="off">
+  <div id="chbox"><div class="lbl">CH</div><div id="digits"></div></div>
+  <div id="ind"><div id="state">OFF</div><div class="lbl">VOL</div><div id="vol"></div></div>
+ </div>
 </div>
-<div id="room">
- <div class="top"><span id="rname"></span><span><button id="share">شارك اللينك</button> <button id="leave">خروج</button></span></div>
- <div id="who"></div><div id="status">جاهز</div>
- <button id="ptt">اضغط وكلم</button>
- <div class="hint">امسك الزرار وكلم، والباقيين بيسمعوك على طول (زي الووكي توكي). سيبه عشان يسمعوك ويردوا.</div>
- 
+<div class="name" id="who">&nbsp;</div>
+<div class="row"><button class="pill y small" id="chdn">CH −</button><button class="pill y small" id="chup">CH +</button><button class="pill g small" id="vdn">VOL −</button><button class="pill g small" id="vup">VOL +</button></div>
+<div class="row"><button class="pill b small" id="usersbtn">USERS · المتصلين</button><button class="pill r small" id="muteall">MUTE · كتم</button></div>
+<div class="panel"><div class="grille"></div></div>
+<button id="ptt" disabled><span>PTT</span></button>
+<div id="users"><h3>المتصلين في القناة</h3><div id="ulist"></div><button class="pill b small" id="uclose">إغلاق</button></div>
+<div class="setup" id="setup">
+ <h1>🎙️ AW Walkie Talkie</h1>
+ <input id="uname" placeholder="اسمك" maxlength="20">
+ <input id="ucode" placeholder="كود الشبكة (مثلا AHMED2026)" maxlength="16" style="text-transform:uppercase">
+ <button class="pill g" id="start" style="flex:none;height:54px;font-size:18px">ابدأ</button>
+ <p class="hint warn">تنبيه: أي حد معاه كود الشبكة يقدر يسمعك. اختار كود صعب ومتديهوش إلا للي عايز تكلمه.</p>
+ <p class="hint">كل اللي معاهم نفس الكود ونفس رقم القناة (CH) بيسمعوا بعض. هيطلب إذن الميكروفون. بدون إعلانات.</p>
+</div>
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
-let ws,stream,ctx,src,proc,room='',myname='',myid=0,pressed=false,transmitting=false;
-const q=location.pathname.startsWith('/r/')?location.pathname.slice(3).toUpperCase():'';
-$('name').value=localStorage.wname||'';$('code').value=q||localStorage.wcode||'';
-function status(s){$('status').textContent=s;}
-let radio,noiseBuf;
+let ws,stream,ctx,radio,noiseBuf,proc,src,room='',code='',myname='',myid=0,pressed=false,transmitting=false,powered=false,ch=1,vol=7,muteAll=false,maxT;
+const muted=new Set(),talkers={},play={};let members=[];
+const SEG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+function segSvg(d){const P={a:'M6 2h18l-3 4H9z',b:'M25 3l-1 24-3-3V8z',c:'M25 33l-1 24-4-4V36z',d:'M6 58h18l-3-4H9z',e:'M5 33l3 3v17l-4 4z',f:'M5 3l3 5v16l-3 3z',g:'M7 30l3-3h10l3 3-3 3H10z'};
+  const on=d==null?'':SEG[d];return '<svg class="seg" viewBox="0 0 30 60">'+Object.keys(P).map(k=>'<path d="'+P[k]+'" class="'+(on.includes(k)?'on':'')+'"/>').join('')+'</svg>';}
+function draw(){$('digits').innerHTML=segSvg(Math.floor(ch/10))+segSvg(ch%10);
+  let v='';for(let i=1;i<=10;i++)v+='<i class="'+(i<=vol?'on':'')+'" style="height:'+(5+i*2)+'px"></i>';$('vol').innerHTML=v;
+  $('lcd').classList.toggle('off',!powered);$('power').classList.toggle('on',powered);
+  $('ptt').disabled=!powered;setState();$('who').innerHTML=powered?(Object.values(talkers).length&&!transmitting?Object.values(talkers).join('، ')+' بيتكلم...':(members.length?'متصل: '+members.length:'&nbsp;')):'&nbsp;';}
+function setState(){const s=$('state');s.className='';if(!powered){s.textContent='OFF';return;}
+  if(transmitting){s.textContent='TX';s.className='tx';}else if(Object.keys(talkers).length){s.textContent='RX';s.className='rx';}else s.textContent='ON';}
+$('uname').value=localStorage.wname||'';$('ucode').value=localStorage.wcode||'';
+const m0=location.pathname.match(/^\/r\/([A-Za-z0-9]+)/);if(m0)$('ucode').value=m0[1].toUpperCase();
 function buildRadio(){
   noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=380;
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
   const pk=ctx.createBiquadFilter();pk.type='peaking';pk.frequency.value=1800;pk.gain.value=7;pk.Q.value=1.2;
-  const ws=ctx.createWaveShaper();const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*6)*0.8+ (Math.random()-0.5)*0.01;}ws.curve=c;ws.oversample='2x';
+  const sh=ctx.createWaveShaper();const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*6)*0.8;}sh.curve=c;sh.oversample='2x';
   const pre=ctx.createGain();pre.gain.value=2.2;
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-30;comp.ratio.value=12;
-  const out=ctx.createGain();out.gain.value=0.9;
-  pre.connect(hp);hp.connect(pk);pk.connect(ws);ws.connect(lp);lp.connect(comp);comp.connect(out);out.connect(ctx.destination);
-  radio=pre;
-}
-function burst(dur,vol,delay,decay){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;const g=ctx.createGain();const t=ctx.currentTime+(delay||0);
-  g.gain.setValueAtTime(vol,t);if(decay)g.gain.exponentialRampToValueAtTime(0.001,t+dur);else g.gain.setValueAtTime(0,t+dur);
-  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=0.6;s.connect(bp);bp.connect(g);g.connect(ctx.destination);s.start(t);s.stop(t+dur+0.02);}
-function tone(f,dur,vol,delay){const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=f;const t=ctx.currentTime+(delay||0);g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(0,t+dur);
-  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2500;o.connect(lp);lp.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur+0.02);}
+  master=ctx.createGain();
+  pre.connect(hp);hp.connect(pk);pk.connect(sh);sh.connect(lp);lp.connect(comp);comp.connect(master);master.connect(ctx.destination);radio=pre;applyVol();}
+let master;function applyVol(){if(master)master.gain.value=muteAll?0:Math.pow(vol/7,1.6)*0.9;}
+function burst(dur,v,delay,decay){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;const g=ctx.createGain();const t=ctx.currentTime+(delay||0);
+  g.gain.setValueAtTime(v,t);if(decay)g.gain.exponentialRampToValueAtTime(0.001,t+dur);else g.gain.setValueAtTime(0,t+dur);
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=0.6;s.connect(bp);bp.connect(g);g.connect(master);s.start(t);s.stop(t+dur+0.02);}
+function tone(f,dur,v,delay){const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=f;const t=ctx.currentTime+(delay||0);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(0,t+dur);
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2500;o.connect(lp);lp.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.02);}
 function sfxOpen(){try{burst(0.07,0.5,0,false);tone(1500,0.05,0.07,0.07);}catch(e){}}
 function sfxClose(){try{tone(900,0.06,0.07,0);burst(0.3,0.45,0.06,true);}catch(e){}}
-$('go').onclick=async()=>{
-  myname=$('name').value.trim()||'Guest';room=$('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(!room){alert('اكتب كود الغرفة');return;}
-  localStorage.wname=myname;localStorage.wcode=room;
+function click(){try{tone(600,0.025,0.1,0);}catch(e){}}
+$('start').onclick=async()=>{
+  myname=$('uname').value.trim();code=$('ucode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!myname){alert('اكتب اسمك');return;} if(code.length<4){alert('كود الشبكة لازم 4 حروف أو أرقام على الأقل');return;}
+  localStorage.wname=myname;localStorage.wcode=code;
   ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();buildRadio();
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
   catch(e){alert('لازم تسمح بالميكروفون عشان تتكلم');return;}
+  stream.getAudioTracks().forEach(t=>t.enabled=false);
   src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(2048,1,1);
-  stream.getAudioTracks().forEach(t=>t.enabled=false);const mute=ctx.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+  const mute=ctx.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
   proc.onaudioprocess=e=>{if(!transmitting||!ws||ws.readyState!==1)return;
     const inp=e.inputBuffer.getChannelData(0),ratio=ctx.sampleRate/16000,n=Math.floor(inp.length/ratio),out=new Int16Array(n);
     for(let i=0;i<n;i++){let a=Math.floor(i*ratio),b=Math.floor((i+1)*ratio),s=0,c=0;for(let j=a;j<b&&j<inp.length;j++){s+=inp[j];c++;}
       let v=c?s/c:0;v=Math.max(-1,Math.min(1,v));out[i]=v<0?v*32768:v*32767;}
     ws.send(out.buffer);};
-  connect();
+  $('setup').style.display='none';draw();
 };
-const play={};let talkers={};
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);ws.binaryType='arraybuffer';
-  ws.onopen=()=>{ws.send(JSON.stringify({t:'join',room,name:myname}));status('بيتوصل...');};
-  ws.onclose=()=>{if($('room').style.display==='flex'){status('الاتصال اتقطع، بحاول تاني...');setTimeout(connect,2000);}};
+  ws.onopen=()=>joinCh();
+  ws.onclose=()=>{if(powered){setTimeout(()=>{if(powered)connect();},2000);}};
   ws.onmessage=ev=>{
     if(typeof ev.data==='string'){const m=JSON.parse(ev.data);
-      if(m.t==='joined'){myid=m.id;$('join').style.display='none';$('room').style.display='flex';$('rname').textContent='غرفة: '+m.room;status('جاهز');}
-      else if(m.t==='members'){$('who').textContent='في الغرفة: '+m.list.join('، ');}
-      else if(m.t==='talking'){if(m.on){talkers[m.id]=m.name;sfxOpen();}else{delete talkers[m.id];delete play[m.id];sfxClose();}showTalk();}
+      if(m.t==='joined'){myid=m.id;}
+      else if(m.t==='members'){members=m.list;renderUsers();draw();}
+      else if(m.t==='talking'){if(m.id===myid)return;const sh=!muted.has(m.id);
+        if(m.on){talkers[m.id]=m.name;if(sh)sfxOpen();}else{delete talkers[m.id];delete play[m.id];if(sh)sfxClose();}
+        if(muted.has(m.id))delete talkers[m.id];draw();}
     }else{
-      if(transmitting)return; // half duplex like a real radio
-      const id=new DataView(ev.data).getUint16(0);const pcm=new Int16Array(ev.data.slice(2));
-      const f=new Float32Array(pcm.length);for(let i=0;i<pcm.length;i++)f[i]=pcm[i]/32768;
+      if(transmitting||!powered)return;
+      const id=new DataView(ev.data).getUint16(0);if(muted.has(id)||muteAll)return;
+      const pcm=new Int16Array(ev.data.slice(2));const f=new Float32Array(pcm.length);for(let i=0;i<pcm.length;i++)f[i]=pcm[i]/32768;
       const buf=ctx.createBuffer(1,f.length,16000);buf.copyToChannel(f,0);
       const s=ctx.createBufferSource();s.buffer=buf;s.connect(radio);
       let t=Math.max(play[id]||0,ctx.currentTime+0.15);s.start(t);play[id]=t+buf.duration;
     }};
 }
-function showTalk(){const n=Object.values(talkers);status(transmitting?'بتتكلم...':n.length?n.join('، ')+' بيتكلم...':'جاهز');}
+function joinCh(){for(const k in talkers)delete talkers[k];if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'join',room:code+'-'+ch,name:myname}));draw();}
+function setPower(on){powered=on;pressed=false;stopTx();
+  if(on){ctx.resume();click();connect();sfxOpen();}else{try{ws.onclose=null;ws.close();}catch(e){}members=[];for(const k in talkers)delete talkers[k];$('users').style.display='none';}
+  draw();}
+$('power').onclick=()=>{if(!ctx)return;setPower(!powered);};
+function chg(d){if(!powered)return;ch=((ch-1+d+99)%99)+1;click();joinCh();}
+$('chup').onclick=()=>chg(1);$('chdn').onclick=()=>chg(-1);
+$('vup').onclick=()=>{vol=Math.min(10,vol+1);applyVol();draw();click();};$('vdn').onclick=()=>{vol=Math.max(0,vol-1);applyVol();draw();click();};
+$('muteall').onclick=()=>{muteAll=!muteAll;applyVol();$('muteall').textContent=muteAll?'UNMUTE · تشغيل':'MUTE · كتم';};
+function renderUsers(){const l=$('ulist');l.innerHTML='';members.filter(m=>m.id!==myid).forEach(m=>{const d=document.createElement('div');d.className='u';const n=document.createElement('span');n.textContent=m.name;const b=document.createElement('button');
+  const sync=()=>{b.textContent=muted.has(m.id)?'تشغيل':'كتم';b.className=muted.has(m.id)?'m':'';};sync();b.onclick=()=>{muted.has(m.id)?muted.delete(m.id):muted.add(m.id);delete talkers[m.id];sync();draw();};d.append(n,b);l.appendChild(d);});
+  if(!l.children.length)l.innerHTML='<div class="u">مفيش حد تاني في القناة دلوقتي</div>';}
+$('usersbtn').onclick=()=>{if(!powered)return;renderUsers();$('users').style.display='flex';};$('uclose').onclick=()=>$('users').style.display='none';
 const btn=$('ptt');
-let maxT;
-function start(){if(transmitting||!ws||ws.readyState!==1)return;ctx.resume();stream.getAudioTracks().forEach(t=>t.enabled=true);transmitting=true;clearTimeout(maxT);maxT=setTimeout(()=>{pressed=false;stop();},60000);
-  btn.classList.add('on');btn.textContent='بتتكلم...';sfxOpen();
-  ws.send(JSON.stringify({t:'talking',on:true}));showTalk();if(navigator.vibrate)navigator.vibrate(30);}
-function stop(){clearTimeout(maxT);stream&&stream.getAudioTracks().forEach(t=>t.enabled=false);if(!transmitting)return;transmitting=false;btn.classList.remove('on');btn.textContent='اضغط وكلم';
-  ws.send(JSON.stringify({t:'talking',on:false}));sfxClose();showTalk();}
-btn.addEventListener('pointerdown',e=>{e.preventDefault();pressed=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);start();});
-['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(n=>btn.addEventListener(n,()=>{if(pressed){pressed=false;stop();}}));
+function startTx(){if(transmitting||!powered||!ws||ws.readyState!==1)return;ctx.resume();stream.getAudioTracks().forEach(t=>t.enabled=true);transmitting=true;clearTimeout(maxT);maxT=setTimeout(()=>{pressed=false;stopTx();},60000);
+  btn.classList.add('on');sfxOpen();ws.send(JSON.stringify({t:'talking',on:true}));if(navigator.vibrate)navigator.vibrate(30);draw();}
+function stopTx(){clearTimeout(maxT);stream&&stream.getAudioTracks().forEach(t=>t.enabled=false);if(!transmitting)return;transmitting=false;btn.classList.remove('on');
+  try{ws.send(JSON.stringify({t:'talking',on:false}));}catch(e){}sfxClose();draw();}
+btn.addEventListener('pointerdown',e=>{e.preventDefault();pressed=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);startTx();});
+['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(n=>btn.addEventListener(n,()=>{if(pressed){pressed=false;stopTx();}}));
 btn.addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pressed=false;stop();}else if(ctx)ctx.resume();});
-window.addEventListener('blur',()=>{pressed=false;stop();});
-$('leave').onclick=()=>{pressed=false;stop();ws.onclose=null;ws.close();$('room').style.display='none';$('join').style.display='block';};
-$('share').onclick=async()=>{const u=location.origin+'/r/'+room;
-  if(navigator.share){try{await navigator.share({title:'AW Walkie',text:'ادخل كلمني على AW Walkie',url:u});return;}catch(e){}}
-  try{await navigator.clipboard.writeText(u);alert('اللينك اتنسخ:\n'+u);}catch(e){prompt('انسخ اللينك',u);}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pressed=false;stopTx();}else if(ctx)ctx.resume();});
+window.addEventListener('blur',()=>{pressed=false;stopTx();});
+draw();
 </script></body></html>
