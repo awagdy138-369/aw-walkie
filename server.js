@@ -25,8 +25,8 @@ wss.on('connection',ws=>{
         if(!rooms.has(code))rooms.set(code,new Set());rooms.get(code).add(ws);
         ws.send(JSON.stringify({t:'joined',room:code,id:ws.id}));
         bcast(code,{t:'members',list:members(code)});}
-      else if(m.t==='talking'&&ws.room){bcast(ws.room,{t:'talking',id:ws.id,name:ws.name,on:!!m.on},ws);}
-    }else if(ws.room&&data.length>0&&data.length<65536){
+      else if(m.t==='talking'&&ws.room){ws.talking=!!m.on;bcast(ws.room,{t:'talking',id:ws.id,name:ws.name,on:!!m.on},ws);}
+    }else if(ws.room&&ws.talking&&data.length>0&&data.length<65536){
       const s=rooms.get(ws.room);const out=Buffer.allocUnsafe(2+data.length);out.writeUInt16BE(ws.id,0);data.copy(out,2);
       for(const w of s)if(w!==ws&&w.readyState===1)w.send(out,{binary:true});
     }
